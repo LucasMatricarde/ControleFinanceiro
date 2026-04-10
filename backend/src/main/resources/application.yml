@@ -26,4 +26,4 @@ server:
 
 logging:
   level:
-    com.controle.financeiro: DEBUG
+    com.controle.financeiro: INFO
