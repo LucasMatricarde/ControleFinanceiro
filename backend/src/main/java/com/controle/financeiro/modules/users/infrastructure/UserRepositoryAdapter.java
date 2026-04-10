@@ -18,7 +18,9 @@ public class UserRepositoryAdapter implements UserRepository {
 
     @Override
     public User save(User user) {
-        UserJpaEntity saved = jpaRepository.save(UserJpaEntity.from(user));
+        boolean exists = jpaRepository.existsById(user.getId());
+        UserJpaEntity entity = exists ? UserJpaEntity.from(user) : UserJpaEntity.newEntity(user);
+        UserJpaEntity saved = jpaRepository.save(entity);
         return saved.toDomain();
     }
 

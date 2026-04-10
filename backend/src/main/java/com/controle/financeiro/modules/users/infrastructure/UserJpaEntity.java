@@ -4,17 +4,20 @@ import com.controle.financeiro.modules.users.domain.User;
 import com.controle.financeiro.modules.users.domain.UserRole;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "users")
-public class UserJpaEntity {
+public class UserJpaEntity implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @Transient
+    private boolean isNew = false;
 
     @Column(nullable = false)
     private String name;
@@ -26,7 +29,7 @@ public class UserJpaEntity {
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, columnDefinition = "user_role")
+    @Column(nullable = false, length = 10)
     private UserRole role;
 
     @CreationTimestamp
@@ -46,9 +49,19 @@ public class UserJpaEntity {
         return entity;
     }
 
+    public static UserJpaEntity newEntity(User user) {
+        UserJpaEntity entity = from(user);
+        entity.isNew = true;
+        return entity;
+    }
+
     public User toDomain() {
         return new User(id, name, email, passwordHash, role, createdAt);
     }
 
+    @Override
     public UUID getId() { return id; }
+
+    @Override
+    public boolean isNew() { return isNew; }
 }
