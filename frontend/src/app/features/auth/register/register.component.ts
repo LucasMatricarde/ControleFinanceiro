@@ -38,6 +38,9 @@ import { AuthService } from '../../../core/auth/auth.service';
             <mat-form-field appearance="outline" class="w-full">
               <mat-label>E-mail</mat-label>
               <input matInput formControlName="email" type="email" autocomplete="email" />
+              @if (form.get('email')?.hasError('required')) {
+                <mat-error>E-mail obrigatório</mat-error>
+              }
               @if (form.get('email')?.hasError('email')) {
                 <mat-error>E-mail inválido</mat-error>
               }
@@ -51,6 +54,9 @@ import { AuthService } from '../../../core/auth/auth.service';
               <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())">
                 <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
+              @if (form.get('password')?.hasError('required')) {
+                <mat-error>Senha obrigatória</mat-error>
+              }
               @if (form.get('password')?.hasError('minlength')) {
                 <mat-error>Mínimo 8 caracteres</mat-error>
               }
