@@ -8,4 +8,5 @@ public interface JwtTokenProvider {
     String generateRefreshToken(User user);
     boolean isTokenValid(String token);
     UUID extractUserId(String token);
+    String extractEmail(String token);
 }
