@@ -1,0 +1,39 @@
+package com.controle.financeiro.modules.users.infrastructure;
+
+import com.controle.financeiro.modules.users.domain.User;
+import com.controle.financeiro.modules.users.domain.UserRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public class UserRepositoryAdapter implements UserRepository {
+
+    private final UserJpaRepository jpaRepository;
+
+    public UserRepositoryAdapter(UserJpaRepository jpaRepository) {
+        this.jpaRepository = jpaRepository;
+    }
+
+    @Override
+    public User save(User user) {
+        UserJpaEntity saved = jpaRepository.save(UserJpaEntity.from(user));
+        return saved.toDomain();
+    }
+
+    @Override
+    public Optional<User> findById(UUID id) {
+        return jpaRepository.findById(id).map(UserJpaEntity::toDomain);
+    }
+
+    @Override
+    public Optional<User> findByEmail(String email) {
+        return jpaRepository.findByEmail(email).map(UserJpaEntity::toDomain);
+    }
+
+    @Override
+    public boolean existsByEmail(String email) {
+        return jpaRepository.existsByEmail(email);
+    }
+}
