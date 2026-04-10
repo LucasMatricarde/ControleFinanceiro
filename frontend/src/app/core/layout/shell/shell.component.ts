@@ -2,12 +2,11 @@ import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { AuthService } from '../../auth/auth.service';
-import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, MatIconModule],
+  imports: [RouterOutlet, SidebarComponent],
   template: `
     <div class="flex h-screen overflow-hidden bg-surface-50">
       <!-- Sidebar -->
