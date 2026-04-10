@@ -9,4 +9,5 @@ public interface JwtTokenProvider {
     boolean isTokenValid(String token);
     UUID extractUserId(String token);
     String extractEmail(String token);
+    String extractRole(String token);
 }

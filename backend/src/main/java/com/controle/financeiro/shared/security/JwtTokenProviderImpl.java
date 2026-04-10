@@ -69,6 +69,11 @@ public class JwtTokenProviderImpl implements JwtTokenProvider {
         return parseClaims(token).get("email", String.class);
     }
 
+    @Override
+    public String extractRole(String token) {
+        return parseClaims(token).get("role", String.class);
+    }
+
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(key)

@@ -47,4 +47,11 @@ class JwtTokenProviderImplTest {
         assertThat(token).isNotBlank();
         assertThat(provider.isTokenValid(token)).isTrue();
     }
+
+    @Test
+    void shouldExtractRoleFromToken() {
+        String token = provider.generateAccessToken(user);
+        String role = provider.extractRole(token);
+        assertThat(role).isEqualTo("USER");
+    }
 }
