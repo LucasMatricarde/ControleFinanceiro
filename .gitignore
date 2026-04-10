@@ -1,0 +1,19 @@
+# Worktrees
+.worktrees/
+
+# IDE
+.idea/
+*.iml
+
+# Build outputs
+target/
+dist/
+.angular/
+node_modules/
+
+# Environment
+.env
+.env.local
+
+# Logs
+*.log
