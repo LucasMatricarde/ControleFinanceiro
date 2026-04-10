@@ -18,6 +18,9 @@ public class UserRepositoryAdapter implements UserRepository {
 
     @Override
     public User save(User user) {
+        // TODO: N+1 — existsById (SELECT) + save (INSERT/UPDATE). Aceitável na Fase 1;
+        //  para alta carga, considerar separar UserRepository em create()/update() para
+        //  eliminar o SELECT desnecessário em inserts.
         boolean exists = jpaRepository.existsById(user.getId());
         UserJpaEntity entity = exists ? UserJpaEntity.from(user) : UserJpaEntity.newEntity(user);
         UserJpaEntity saved = jpaRepository.save(entity);
