@@ -13,7 +13,7 @@ Sistema web de controle financeiro pessoal com suporte a múltiplos usuários, v
 - Frontend: Angular 21 (Standalone Components, Signals, TailwindCSS, Angular Material, ApexCharts)
 - Backend: Java 21 + Spring Boot (Monólito Modular com princípios hexagonais por módulo)
 - Banco de dados: PostgreSQL
-- IA: Claude API (Anthropic, modelo claude-sonnet-4-5)
+- IA: Claude API (Anthropic, modelo claude-haiku-4-5-20251001)
 
 ---
 
@@ -239,7 +239,7 @@ AiService coleta contexto financeiro do usuário
         ↓
 Monta prompt estruturado com dados dos últimos 3 meses
         ↓
-Chama Claude API (claude-sonnet-4-5)
+Chama Claude API (claude-haiku-4-5-20251001)
         ↓
 Salva resposta em ai_tips com timestamp
         ↓
@@ -260,7 +260,7 @@ Exibe no frontend (card no dashboard + página dedicada)
 - Geração sob demanda (botão explícito do usuário)
 - Rate limiting: máximo 3 gerações por dia por usuário
 - Histórico de dicas salvo e consultável
-- Modelo: `claude-sonnet-4-5` (equilíbrio custo/qualidade)
+- Modelo: `claude-haiku-4-5-20251001` (menor custo por token)
 
 ---
 
@@ -305,7 +305,7 @@ Spring extrai userId do JWT e filtra dados por usuário
 | Frontend | Angular 21, Standalone Components, Signals, TailwindCSS, Angular Material, ApexCharts |
 | Banco | PostgreSQL com isolamento por user_id |
 | Autenticação | JWT access + refresh httpOnly com Spring Security |
-| IA | Claude API (claude-sonnet-4-5), sob demanda, rate limiting 3x/dia |
+| IA | Claude API (claude-haiku-4-5-20251001), sob demanda, rate limiting 3x/dia |
 | Financiamentos | SAC e Price com amortização extraordinária |
 | Cartões | Múltiplos cartões, parcelamento automático, fatura por ciclo |
 | Transações | Manual + importação CSV/OFX + recorrentes automáticas |
