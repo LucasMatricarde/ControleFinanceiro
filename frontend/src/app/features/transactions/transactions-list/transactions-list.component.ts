@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormsModule } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { switchMap, takeUntil } from 'rxjs/operators';
+import { forkJoin } from 'rxjs';
 import { TransactionService } from '../../../core/services/transaction.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { Transaction, MonthlySummary } from '../../../core/models/transaction.model';
@@ -38,7 +41,7 @@ import { Category } from '../../../core/models/category.model';
       <div class="bg-white rounded-2xl p-4 shadow-sm flex gap-4 items-center flex-wrap">
         <mat-form-field appearance="outline" class="w-36">
           <mat-label>Mês</mat-label>
-          <mat-select [(ngModel)]="selectedMonth" (ngModelChange)="loadData()">
+          <mat-select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event); loadData()">
             @for (m of months; track m.value) {
               <mat-option [value]="m.value">{{ m.label }}</mat-option>
             }
@@ -47,7 +50,7 @@ import { Category } from '../../../core/models/category.model';
 
         <mat-form-field appearance="outline" class="w-28">
           <mat-label>Ano</mat-label>
-          <mat-select [(ngModel)]="selectedYear" (ngModelChange)="loadData()">
+          <mat-select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event); loadData()">
             @for (y of years; track y) {
               <mat-option [value]="y">{{ y }}</mat-option>
             }
@@ -146,17 +149,16 @@ import { Category } from '../../../core/models/category.model';
     </div>
   `,
 })
-export class TransactionsListComponent implements OnInit {
+export class TransactionsListComponent implements OnInit, OnDestroy {
   private transactionService = inject(TransactionService);
   private categoryService = inject(CategoryService);
-
   transactions = signal<Transaction[]>([]);
   categories = signal<Category[]>([]);
   summary = signal<MonthlySummary | null>(null);
   loading = signal(false);
 
-  selectedMonth = new Date().getMonth() + 1;
-  selectedYear = new Date().getFullYear();
+  selectedMonth = signal(new Date().getMonth() + 1);
+  selectedYear = signal(new Date().getFullYear());
 
   displayedColumns = ['type', 'description', 'date', 'amount', 'actions'];
 
@@ -171,20 +173,41 @@ export class TransactionsListComponent implements OnInit {
 
   years = [2024, 2025, 2026, 2027];
 
+  private destroy$ = new Subject<void>();
+  private filterChange$ = new Subject<{ month: number; year: number }>();
+
   ngOnInit() {
+    this.filterChange$
+      .pipe(
+        switchMap(({ month, year }) => {
+          this.loading.set(true);
+          return forkJoin({
+            transactions: this.transactionService.getByMonthYear(month, year),
+            summary: this.transactionService.getMonthlySummary(month, year),
+          });
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: ({ transactions, summary }) => {
+          this.transactions.set(transactions);
+          this.summary.set(summary);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
+
     this.loadCategories();
     this.loadData();
   }
 
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   loadData() {
-    this.loading.set(true);
-    this.transactionService.getByMonthYear(this.selectedMonth, this.selectedYear).subscribe({
-      next: (data) => { this.transactions.set(data); this.loading.set(false); },
-      error: () => this.loading.set(false),
-    });
-    this.transactionService.getMonthlySummary(this.selectedMonth, this.selectedYear).subscribe({
-      next: (s) => this.summary.set(s),
-    });
+    this.filterChange$.next({ month: this.selectedMonth(), year: this.selectedYear() });
   }
 
   loadCategories() {
@@ -200,7 +223,7 @@ export class TransactionsListComponent implements OnInit {
     // TODO: será implementado na Task 8
   }
 
-  openEditForm(transaction: Transaction) {
+  openEditForm(_transaction: Transaction) {
     // TODO: será implementado na Task 8
   }
 
