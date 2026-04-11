@@ -27,6 +27,7 @@ public class Category {
     public String getIcon()       { return icon; }
 
     public void update(String name, String color, String icon) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("name cannot be blank");
         this.name = name;
         this.color = color;
         this.icon = icon;

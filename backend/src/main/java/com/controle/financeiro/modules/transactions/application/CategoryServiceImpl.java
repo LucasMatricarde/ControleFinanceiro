@@ -32,6 +32,9 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public CategoryResponse update(UUID userId, UUID categoryId, UpdateCategoryRequest request) {
         Category category = findOwned(userId, categoryId);
+        if (categoryRepository.existsByUserIdAndNameAndIdNot(userId, request.name(), categoryId)) {
+            throw new BusinessException("CATEGORY_NAME_TAKEN", "Categoria com esse nome já existe");
+        }
         category.update(request.name(), request.color(), request.icon());
         return CategoryResponse.from(categoryRepository.save(category));
     }

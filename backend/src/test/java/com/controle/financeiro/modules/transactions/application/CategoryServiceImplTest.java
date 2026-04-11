@@ -78,4 +78,48 @@ class CategoryServiceImplTest {
             .isInstanceOf(BusinessException.class)
             .hasMessageContaining("não encontrada");
     }
+
+    @Test
+    void update_shouldSaveWithNewData() {
+        UpdateCategoryRequest request = new UpdateCategoryRequest("Comida", "#22c55e", "fastfood");
+        when(categoryRepository.findById(existingCategory.getId())).thenReturn(Optional.of(existingCategory));
+        when(categoryRepository.existsByUserIdAndNameAndIdNot(userId, "Comida", existingCategory.getId())).thenReturn(false);
+        when(categoryRepository.save(any(Category.class))).thenAnswer(i -> i.getArgument(0));
+
+        CategoryResponse response = categoryService.update(userId, existingCategory.getId(), request);
+
+        assertThat(response.name()).isEqualTo("Comida");
+        assertThat(response.color()).isEqualTo("#22c55e");
+        verify(categoryRepository).save(any(Category.class));
+    }
+
+    @Test
+    void update_shouldThrowWhenNameAlreadyExistsForOtherCategory() {
+        UpdateCategoryRequest request = new UpdateCategoryRequest("Transporte", "#3b82f6", "directions_car");
+        when(categoryRepository.findById(existingCategory.getId())).thenReturn(Optional.of(existingCategory));
+        when(categoryRepository.existsByUserIdAndNameAndIdNot(userId, "Transporte", existingCategory.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> categoryService.update(userId, existingCategory.getId(), request))
+            .isInstanceOf(BusinessException.class)
+            .hasMessageContaining("já existe");
+    }
+
+    @Test
+    void update_shouldThrowWhenCategoryNotOwnedByUser() {
+        UUID otherId = UUID.randomUUID();
+        when(categoryRepository.findById(existingCategory.getId())).thenReturn(Optional.of(existingCategory));
+
+        assertThatThrownBy(() -> categoryService.update(otherId, existingCategory.getId(), new UpdateCategoryRequest("X", "#000000", "label")))
+            .isInstanceOf(BusinessException.class)
+            .hasMessageContaining("não encontrada");
+    }
+
+    @Test
+    void delete_shouldCallDeleteByIdWhenOwned() {
+        when(categoryRepository.findById(existingCategory.getId())).thenReturn(Optional.of(existingCategory));
+
+        categoryService.delete(userId, existingCategory.getId());
+
+        verify(categoryRepository).deleteById(existingCategory.getId());
+    }
 }

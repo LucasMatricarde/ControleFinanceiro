@@ -10,5 +10,6 @@ public interface CategoryRepository {
     List<Category> findAllByUserId(UUID userId);
     List<Category> findAllByUserIdAndType(UUID userId, CategoryType type);
     boolean existsByUserIdAndName(UUID userId, String name);
+    boolean existsByUserIdAndNameAndIdNot(UUID userId, String name, UUID excludeId);
     void deleteById(UUID id);
 }
