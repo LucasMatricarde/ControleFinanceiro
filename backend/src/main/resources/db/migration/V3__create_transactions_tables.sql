@@ -2,7 +2,7 @@
 
 -- Categorias (por usuário — receita ou despesa)
 CREATE TABLE categories (
-    id          UUID         PRIMARY KEY,
+    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id     UUID         NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name        VARCHAR(100) NOT NULL,
     type        VARCHAR(10)  NOT NULL CHECK (type IN ('INCOME', 'EXPENSE')),
@@ -15,7 +15,7 @@ CREATE INDEX idx_categories_user ON categories(user_id);
 
 -- Transações recorrentes (schema para Fase 2; geração automática em Fase futura)
 CREATE TABLE recurring_transactions (
-    id                UUID         PRIMARY KEY,
+    id                UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id           UUID         NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     category_id       UUID         REFERENCES categories(id) ON DELETE SET NULL,
     type              VARCHAR(10)  NOT NULL CHECK (type IN ('INCOME', 'EXPENSE')),
@@ -32,7 +32,7 @@ CREATE INDEX idx_recurring_user ON recurring_transactions(user_id);
 
 -- Transações (hub central de lançamentos reais)
 CREATE TABLE transactions (
-    id                          UUID          PRIMARY KEY,
+    id                          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id                     UUID          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     category_id                 UUID          REFERENCES categories(id) ON DELETE SET NULL,
     type                        VARCHAR(10)   NOT NULL CHECK (type IN ('INCOME', 'EXPENSE')),
@@ -40,11 +40,14 @@ CREATE TABLE transactions (
     description                 VARCHAR(255)  NOT NULL,
     date                        DATE          NOT NULL,
     is_imported                 BOOLEAN       NOT NULL DEFAULT FALSE,
-    card_installment_id         UUID,
-    financing_installment_id    UUID,
+    card_installment_id         UUID, -- FK será adicionada em migration futura (create_cards_tables)
+    financing_installment_id    UUID, -- FK será adicionada em migration futura (create_financings_tables)
     recurring_transaction_id    UUID          REFERENCES recurring_transactions(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_transactions_user       ON transactions(user_id);
 CREATE INDEX idx_transactions_user_date  ON transactions(user_id, date DESC);
 CREATE INDEX idx_transactions_category   ON transactions(category_id);
+CREATE INDEX idx_transactions_card_installment      ON transactions(card_installment_id)      WHERE card_installment_id IS NOT NULL;
+CREATE INDEX idx_transactions_financing_installment ON transactions(financing_installment_id) WHERE financing_installment_id IS NOT NULL;
+CREATE INDEX idx_recurring_next_occurrence ON recurring_transactions(next_occurrence) WHERE is_active = TRUE;
