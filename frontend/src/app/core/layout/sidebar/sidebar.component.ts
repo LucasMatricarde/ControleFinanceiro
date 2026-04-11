@@ -14,34 +14,36 @@ interface NavItem {
   standalone: true,
   imports: [RouterLink, RouterLinkActive, MatIconModule, MatTooltipModule],
   template: `
-    <aside class="flex flex-col h-full bg-surface-800 text-white w-64 py-6">
-      <!-- Logo -->
-      <div class="px-6 mb-8">
-        <h2 class="text-xl font-bold text-primary-500">FinanceApp</h2>
-        <p class="text-xs text-slate-400 mt-1">Controle Financeiro</p>
-      </div>
+    <aside class="relative flex flex-col items-center bg-[#2e3137] rounded-3xl py-8 w-[72px] shrink-0 h-full">
 
-      <!-- Navigation -->
-      <nav class="flex-1 px-3 space-y-1">
+      <!-- Nav icons -->
+      <nav class="flex flex-col gap-2 items-center flex-1">
         @for (item of navItems; track item.route) {
           <a [routerLink]="item.route"
-             routerLinkActive="bg-primary-600 text-white"
-             [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-surface-700 hover:text-white transition-colors">
-            <mat-icon class="text-xl">{{ item.icon }}</mat-icon>
-            <span class="text-sm font-medium">{{ item.label }}</span>
+             routerLinkActive #rla="routerLinkActive"
+             [routerLinkActiveOptions]="{ exact: false }"
+             [matTooltip]="item.label"
+             matTooltipPosition="right"
+             class="relative w-12 h-12 rounded-xl flex items-center justify-center transition-colors"
+             [class]="rla.isActive
+               ? 'bg-white/15 text-white'
+               : 'text-white/50 hover:bg-white/8 hover:text-white/80'">
+            <mat-icon class="text-[22px]">{{ item.icon }}</mat-icon>
+            <!-- Active indicator bar -->
+            @if (rla.isActive) {
+              <span class="absolute right-[-12px] top-1/2 -translate-y-1/2 w-[3px] h-8 bg-white rounded-full"></span>
+            }
           </a>
         }
       </nav>
 
       <!-- Logout -->
-      <div class="px-3 pt-4 border-t border-slate-700">
-        <button (click)="logout.emit()"
-                class="flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-slate-400 hover:bg-red-900/30 hover:text-red-400 transition-colors">
-          <mat-icon>logout</mat-icon>
-          <span class="text-sm font-medium">Sair</span>
-        </button>
-      </div>
+      <button (click)="logout.emit()"
+              matTooltip="Sair"
+              matTooltipPosition="right"
+              class="w-12 h-12 rounded-xl flex items-center justify-center text-white/40 hover:bg-white/8 hover:text-white/70 transition-colors">
+        <mat-icon class="text-[22px]">logout</mat-icon>
+      </button>
     </aside>
   `,
 })

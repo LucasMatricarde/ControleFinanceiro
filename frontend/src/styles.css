@@ -4,16 +4,17 @@
 @source "./app";
 
 @theme {
-  --color-primary-50: #f0f4ff;
-  --color-primary-100: #e0eaff;
-  --color-primary-500: #4f6ef7;
-  --color-primary-600: #3b5bdb;
-  --color-primary-700: #2f4ac7;
-  --color-primary-900: #1e3494;
-  --color-surface-50: #f8fafc;
-  --color-surface-100: #f1f5f9;
-  --color-surface-800: #1e293b;
-  --color-surface-900: #0f172a;
+  --color-surface-800: #2e3137;
+  --color-surface-900: #1e1e21;
+  --color-dark-900: #1e1e21;
+  --color-dark-800: #2e3137;
+  --color-dark-700: #3a3e47;
+  --color-accent: #fff27a;
+  --color-accent-dim: rgba(255, 242, 122, 0.15);
+  --color-success: #00b934;
+  --color-danger: #fb5d5d;
+  --color-text-muted: #b1b1b1;
+  --color-border: rgba(255, 255, 255, 0.11);
 }
 
 * {
@@ -22,7 +23,66 @@
 
 body {
   margin: 0;
-  font-family: 'Inter', 'Roboto', sans-serif;
-  background-color: #f8fafc;
-  color: #1e293b;
+  font-family: 'Manrope', sans-serif;
+  background-color: #1e1e21;
+  color: #ffffff;
+}
+
+/* Scrollbar dark */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #2e3137;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.15);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+/* Override Angular Material for dark theme */
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-color: #2e3137;
+  --mdc-dialog-supporting-text-color: #ffffff;
+}
+
+.mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-notched-outline__leading,
+.mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-notched-outline__notch,
+.mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-notched-outline__trailing {
+  border-color: rgba(255,255,255,0.2) !important;
+}
+
+.mat-mdc-form-field-input-control,
+.mat-mdc-select-value-text,
+.mat-mdc-option .mdc-list-item__primary-text {
+  color: white !important;
+}
+
+.mat-mdc-select-panel {
+  background: #2e3137 !important;
+}
+
+.mat-mdc-option:hover {
+  background: rgba(255,255,255,0.08) !important;
+}
+
+.mat-mdc-form-field .mat-mdc-floating-label {
+  color: rgba(255,255,255,0.6) !important;
+}
+
+/* ApexCharts dark override */
+.apexcharts-tooltip {
+  background: #2e3137 !important;
+  border-color: rgba(255,255,255,0.11) !important;
+  color: white !important;
+}
+
+.apexcharts-tooltip-title {
+  background: #3a3e47 !important;
+  border-color: rgba(255,255,255,0.11) !important;
+  color: white !important;
 }
