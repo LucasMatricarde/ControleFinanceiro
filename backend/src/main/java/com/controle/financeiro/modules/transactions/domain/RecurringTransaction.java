@@ -44,4 +44,13 @@ public class RecurringTransaction {
     public LocalDate getEndDate()              { return endDate; }
     public LocalDate getNextOccurrence()       { return nextOccurrence; }
     public boolean isActive()                  { return active; }
+
+    public void advanceNextOccurrence(LocalDate next) {
+        if (next == null) throw new IllegalArgumentException("next occurrence cannot be null");
+        this.nextOccurrence = next;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
 }

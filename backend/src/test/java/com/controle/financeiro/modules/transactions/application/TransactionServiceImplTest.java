@@ -121,4 +121,17 @@ class TransactionServiceImplTest {
         assertThat(summary.totalExpense()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(summary.balance()).isEqualByComparingTo(BigDecimal.ZERO);
     }
+
+    @Test
+    void update_shouldThrowWhenTransactionNotOwnedByUser() {
+        UUID otherId = UUID.randomUUID();
+        UpdateTransactionRequest req = new UpdateTransactionRequest(
+            null, new BigDecimal("100.00"), "Teste", LocalDate.of(2026, 4, 10)
+        );
+        when(transactionRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> transactionService.update(otherId, existing.getId(), req))
+            .isInstanceOf(BusinessException.class)
+            .hasMessageContaining("não encontrada");
+    }
 }
