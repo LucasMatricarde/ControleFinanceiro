@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@angular/material/prebuilt-themes/azure-blue.css";
 
+@source "./app";
+
 @theme {
   --color-primary-50: #f0f4ff;
   --color-primary-100: #e0eaff;
