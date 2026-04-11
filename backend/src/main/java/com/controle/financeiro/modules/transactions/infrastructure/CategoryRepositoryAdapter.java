@@ -15,6 +15,9 @@ public class CategoryRepositoryAdapter implements CategoryRepository {
 
     @Override
     public Category save(Category category) {
+        // TODO: N+1 — existsById (SELECT) + save (INSERT/UPDATE). Aceitável na Fase 1;
+        //  para alta carga, considerar separar CategoryRepository em create()/update() para
+        //  eliminar o SELECT desnecessário em inserts.
         boolean exists = jpa.existsById(category.getId());
         CategoryJpaEntity entity = exists ? CategoryJpaEntity.from(category) : CategoryJpaEntity.newEntity(category);
         return jpa.save(entity).toDomain();

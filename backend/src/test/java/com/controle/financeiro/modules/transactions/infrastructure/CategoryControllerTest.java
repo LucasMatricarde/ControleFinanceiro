@@ -74,4 +74,19 @@ class CategoryControllerTest {
         mockMvc.perform(get("/api/categories"))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    void updateCategory_shouldReturn403WhenNotAuthenticated() throws Exception {
+        UpdateCategoryRequest request = new UpdateCategoryRequest("Novo Nome", "#22c55e", "label");
+        mockMvc.perform(put("/api/categories/" + UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deleteCategory_shouldReturn403WhenNotAuthenticated() throws Exception {
+        mockMvc.perform(delete("/api/categories/" + UUID.randomUUID()))
+            .andExpect(status().isForbidden());
+    }
 }
