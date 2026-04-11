@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatDialog } from '@angular/material/dialog';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { switchMap, takeUntil } from 'rxjs/operators';
@@ -13,6 +14,7 @@ import { TransactionService } from '../../../core/services/transaction.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { Transaction, MonthlySummary } from '../../../core/models/transaction.model';
 import { Category } from '../../../core/models/category.model';
+import { TransactionFormComponent } from '../transaction-form/transaction-form.component';
 
 @Component({
   selector: 'app-transactions-list',
@@ -152,6 +154,7 @@ import { Category } from '../../../core/models/category.model';
 export class TransactionsListComponent implements OnInit, OnDestroy {
   private transactionService = inject(TransactionService);
   private categoryService = inject(CategoryService);
+  private dialog = inject(MatDialog);
   transactions = signal<Transaction[]>([]);
   categories = signal<Category[]>([]);
   summary = signal<MonthlySummary | null>(null);
@@ -220,11 +223,17 @@ export class TransactionsListComponent implements OnInit, OnDestroy {
   }
 
   openCreateForm() {
-    // TODO: será implementado na Task 8
+    const ref = this.dialog.open(TransactionFormComponent, {
+      data: { categories: this.categories() },
+    });
+    ref.afterClosed().subscribe(result => { if (result) this.loadData(); });
   }
 
-  openEditForm(_transaction: Transaction) {
-    // TODO: será implementado na Task 8
+  openEditForm(transaction: Transaction) {
+    const ref = this.dialog.open(TransactionFormComponent, {
+      data: { transaction, categories: this.categories() },
+    });
+    ref.afterClosed().subscribe(result => { if (result) this.loadData(); });
   }
 
   deleteTransaction(id: string) {
