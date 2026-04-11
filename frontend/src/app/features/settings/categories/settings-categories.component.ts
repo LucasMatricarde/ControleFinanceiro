@@ -134,8 +134,8 @@ export class SettingsCategoriesComponent implements OnInit {
   categories = signal<Category[]>([]);
   saving = signal(false);
   errorMessage = signal('');
-  selectedColor = signal('#ef4444');
-  selectedIcon = signal('label');
+  selectedColor = signal(PRESET_COLORS[0]);
+  selectedIcon = signal(PRESET_ICONS[0]);
 
   presetColors = PRESET_COLORS;
   presetIcons = PRESET_ICONS;
@@ -169,6 +169,8 @@ export class SettingsCategoriesComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.form.reset({ type: 'EXPENSE' });
+        this.selectedColor.set(PRESET_COLORS[0]);
+        this.selectedIcon.set(PRESET_ICONS[0]);
         this.loadCategories();
         this.saving.set(false);
       },
