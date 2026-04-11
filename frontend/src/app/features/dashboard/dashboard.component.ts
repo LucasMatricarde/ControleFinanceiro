@@ -69,7 +69,7 @@ import { Category } from '../../core/models/category.model';
           </div>
         </div>
       } @else {
-        <div class="grid grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           @for (i of [1,2,3]; track i) {
             <div class="bg-white rounded-2xl p-6 shadow-sm h-32 animate-pulse bg-slate-100"></div>
           }
@@ -90,10 +90,8 @@ import { Category } from '../../core/models/category.model';
           <div class="p-12 text-center text-slate-400">
             <mat-icon class="text-5xl mb-2 opacity-30">receipt_long</mat-icon>
             <p>Nenhuma transação ainda</p>
-            <a routerLink="/transactions" class="mt-3 inline-block">
-              <button mat-stroked-button color="primary" class="mt-3">
-                Adicionar primeira transação
-              </button>
+            <a routerLink="/transactions" mat-stroked-button color="primary" class="mt-3">
+              Adicionar primeira transação
             </a>
           </div>
         }
@@ -128,7 +126,7 @@ import { Category } from '../../core/models/category.model';
 export class DashboardComponent implements OnInit {
   private transactionService = inject(TransactionService);
   private categoryService = inject(CategoryService);
-  authService = inject(AuthService);
+  private authService = inject(AuthService);
 
   summary = signal<MonthlySummary | null>(null);
   recentTransactions = signal<Transaction[]>([]);
