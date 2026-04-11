@@ -14,9 +14,23 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private static final java.util.Set<String> CONFLICT_CODES = java.util.Set.of(
+        "EMAIL_TAKEN", "CATEGORY_NAME_TAKEN"
+    );
+    private static final java.util.Set<String> NOT_FOUND_CODES = java.util.Set.of(
+        "CATEGORY_NOT_FOUND", "TRANSACTION_NOT_FOUND"
+    );
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiError> handleBusiness(BusinessException ex) {
-        HttpStatus status = ex.getCode().equals("EMAIL_TAKEN") ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+        HttpStatus status;
+        if (CONFLICT_CODES.contains(ex.getCode())) {
+            status = HttpStatus.CONFLICT;
+        } else if (NOT_FOUND_CODES.contains(ex.getCode())) {
+            status = HttpStatus.NOT_FOUND;
+        } else {
+            status = HttpStatus.BAD_REQUEST;
+        }
         return ResponseEntity.status(status).body(ApiError.of(ex.getCode(), ex.getMessage()));
     }
 
