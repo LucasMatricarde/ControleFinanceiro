@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,10 +24,10 @@ public class TransactionController {
     @GetMapping
     public ResponseEntity<List<TransactionResponse>> list(
             @AuthenticationPrincipal String userId,
-            @RequestParam(defaultValue = "0") int month,
-            @RequestParam(defaultValue = "0") int year) {
-        int m = month == 0 ? java.time.LocalDate.now().getMonthValue() : month;
-        int y = year == 0 ? java.time.LocalDate.now().getYear() : year;
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year) {
+        int m = (month != null) ? month : LocalDate.now().getMonthValue();
+        int y = (year != null) ? year : LocalDate.now().getYear();
         return ResponseEntity.ok(transactionService.findByMonthYear(UUID.fromString(userId), m, y));
     }
 
@@ -40,10 +41,10 @@ public class TransactionController {
     @GetMapping("/summary")
     public ResponseEntity<MonthlySummaryResponse> summary(
             @AuthenticationPrincipal String userId,
-            @RequestParam(defaultValue = "0") int month,
-            @RequestParam(defaultValue = "0") int year) {
-        int m = month == 0 ? java.time.LocalDate.now().getMonthValue() : month;
-        int y = year == 0 ? java.time.LocalDate.now().getYear() : year;
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year) {
+        int m = (month != null) ? month : LocalDate.now().getMonthValue();
+        int y = (year != null) ? year : LocalDate.now().getYear();
         return ResponseEntity.ok(transactionService.getMonthlySummary(UUID.fromString(userId), m, y));
     }
 

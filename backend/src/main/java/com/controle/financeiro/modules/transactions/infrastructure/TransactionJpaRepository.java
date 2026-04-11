@@ -1,5 +1,6 @@
 package com.controle.financeiro.modules.transactions.infrastructure;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +18,5 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionJpaEn
         @Param("year") int year
     );
 
-    @Query("SELECT t FROM TransactionJpaEntity t WHERE t.userId = :userId ORDER BY t.date DESC LIMIT :limit")
-    List<TransactionJpaEntity> findRecentByUserId(@Param("userId") UUID userId, @Param("limit") int limit);
+    List<TransactionJpaEntity> findByUserIdOrderByDateDesc(UUID userId, Pageable pageable);
 }

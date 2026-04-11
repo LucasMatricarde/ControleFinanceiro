@@ -1,6 +1,7 @@
 package com.controle.financeiro.modules.transactions.infrastructure;
 
 import com.controle.financeiro.modules.transactions.domain.*;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import java.util.*;
 
@@ -38,7 +39,7 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
 
     @Override
     public List<Transaction> findRecentByUserId(UUID userId, int limit) {
-        return jpa.findRecentByUserId(userId, limit)
+        return jpa.findByUserIdOrderByDateDesc(userId, PageRequest.of(0, limit))
             .stream().map(TransactionJpaEntity::toDomain).toList();
     }
 
