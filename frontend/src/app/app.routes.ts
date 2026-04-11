@@ -34,8 +34,13 @@ export const routes: Routes = [
           import('./features/transactions/transactions-list/transactions-list.component')
             .then(m => m.TransactionsListComponent),
       },
-      // settings/categories route will be added in a future task
-{ path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'settings/categories',
+        loadComponent: () =>
+          import('./features/settings/categories/settings-categories.component')
+            .then(m => m.SettingsCategoriesComponent),
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
   { path: '**', redirectTo: '/auth/login' },
