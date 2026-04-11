@@ -150,14 +150,16 @@ export class TransactionFormComponent implements OnInit {
         categoryId: t.categoryId,
       });
     }
-    this.updateFilteredCategories();
-    this.form.get('type')?.valueChanges.subscribe(() => this.updateFilteredCategories());
+    this.updateFilteredCategories(true);
+    this.form.get('type')?.valueChanges.subscribe(() => this.updateFilteredCategories(false));
   }
 
-  updateFilteredCategories() {
+  updateFilteredCategories(isInit = false) {
     const type = this.form.get('type')?.value;
     this.filteredCategories.set(this.categories.filter(c => c.type === type));
-    this.form.get('categoryId')?.setValue(null);
+    if (!isInit) {
+      this.form.get('categoryId')?.setValue(null);
+    }
   }
 
   save() {
