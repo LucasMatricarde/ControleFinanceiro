@@ -21,6 +21,15 @@
   box-sizing: border-box;
 }
 
+/* Fix browser autofill background in dark inputs */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0px 1000px #1e1e21 inset !important;
+  -webkit-text-fill-color: white !important;
+  caret-color: white;
+}
+
 body {
   margin: 0;
   font-family: 'Manrope', sans-serif;
@@ -44,7 +53,27 @@ body {
   background: rgba(255,255,255,0.25);
 }
 
-/* Override Angular Material for dark theme */
+/* Forçar Manrope nos componentes Material (sem afetar Material Icons) */
+.mdc-button, .mdc-text-field, .mdc-list-item__primary-text,
+.mat-mdc-button, .mat-mdc-form-field, .mat-mdc-select,
+.mat-mdc-option, .mat-mdc-dialog-title, .mat-mdc-dialog-content,
+.mat-mdc-dialog-actions, .mdc-dialog__title, .mdc-dialog__content,
+.mat-mdc-tab, .mat-mdc-chip, .mat-mdc-menu-item,
+.mat-mdc-header-cell, .mat-mdc-cell, .mat-mdc-row {
+  font-family: 'Manrope', sans-serif !important;
+}
+
+/* Override Angular Material dialog — surface precisa ser explícita */
+.mdc-dialog__surface {
+  background-color: #2e3137 !important;
+  border-radius: 20px !important;
+}
+.mat-mdc-dialog-title {
+  color: white !important;
+}
+.mat-mdc-dialog-content {
+  color: white !important;
+}
 .mat-mdc-dialog-container {
   --mdc-dialog-container-color: #2e3137;
   --mdc-dialog-supporting-text-color: #ffffff;
@@ -74,7 +103,47 @@ body {
   color: rgba(255,255,255,0.6) !important;
 }
 
+/* Material Table dark override */
+.mat-mdc-table {
+  background: transparent !important;
+}
+.mat-mdc-header-row {
+  background: #3a3e47 !important;
+}
+.mat-mdc-header-cell {
+  color: rgba(255,255,255,0.4) !important;
+  border-bottom-color: rgba(255,255,255,0.05) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.mat-mdc-row {
+  border-bottom-color: rgba(255,255,255,0.05) !important;
+}
+.mat-mdc-row:hover .mat-mdc-cell {
+  background: rgba(255,255,255,0.03) !important;
+}
+.mat-mdc-cell {
+  color: white !important;
+  border-bottom-color: rgba(255,255,255,0.05) !important;
+}
+
+/* Select nativo — fundo escuro nas opções */
+select option {
+  background-color: #2e3137;
+  color: white;
+}
+
+/* Input type=date — remover ícone branco padrão no chrome */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.6);
+  cursor: pointer;
+}
+
 /* ApexCharts dark override */
+.apexcharts-toolbar { display: none !important; }
+
 .apexcharts-tooltip {
   background: #2e3137 !important;
   border-color: rgba(255,255,255,0.11) !important;

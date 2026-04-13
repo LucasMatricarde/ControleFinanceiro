@@ -2,75 +2,87 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
-    CommonModule, ReactiveFormsModule, RouterLink,
-    MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatIconModule, MatProgressSpinnerModule,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, MatProgressSpinnerModule],
   template: `
-    <div class="min-h-screen bg-surface-900 flex items-center justify-center p-4">
-      <div class="w-full max-w-md">
-        <div class="text-center mb-8">
-          <h1 class="text-3xl font-bold text-white">Controle Financeiro</h1>
-          <p class="text-slate-400 mt-2">Acesse sua conta</p>
+    <div class="min-h-screen bg-[#1e1e21] flex items-center justify-center p-4">
+      <div class="w-full max-w-[400px] flex flex-col gap-8">
+
+        <!-- Logo -->
+        <div class="flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-[#fff27a] flex items-center justify-center">
+            <span class="material-icons text-[#1e1e21] text-2xl">attach_money</span>
+          </div>
+          <div class="text-center">
+            <h1 class="text-2xl font-bold text-white">Bem-vindo de volta</h1>
+            <p class="text-sm text-white/50 mt-1">Acesse sua conta para continuar</p>
+          </div>
         </div>
 
-        <div class="bg-surface-800 rounded-2xl p-8 shadow-2xl">
-          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label>E-mail</mat-label>
-              <input matInput formControlName="email" type="email" autocomplete="email" />
-              @if (form.get('email')?.hasError('required')) {
-                <mat-error>E-mail obrigatório</mat-error>
-              }
-              @if (form.get('email')?.hasError('email')) {
-                <mat-error>E-mail inválido</mat-error>
-              }
-            </mat-form-field>
+        <!-- Card -->
+        <div class="bg-[#2e3137] rounded-3xl p-8 flex flex-col gap-5">
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label>Senha</mat-label>
-              <input matInput formControlName="password"
-                     [type]="showPassword() ? 'text' : 'password'"
-                     autocomplete="current-password" />
-              <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())">
-                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
-              </button>
-              @if (form.get('password')?.hasError('required')) {
-                <mat-error>Senha obrigatória</mat-error>
+            <!-- Email -->
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[11px] font-semibold text-white/50 uppercase tracking-wider">E-mail</label>
+              <input formControlName="email" type="email" autocomplete="email"
+                     placeholder="seu@email.com"
+                     class="w-full bg-[#1e1e21] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/25 outline-none focus:border-[#fff27a]/50 transition-colors" />
+              @if (form.get('email')?.touched && form.get('email')?.hasError('required')) {
+                <p class="text-[#fb5d5d] text-xs">E-mail obrigatório</p>
               }
-            </mat-form-field>
+              @if (form.get('email')?.touched && form.get('email')?.hasError('email')) {
+                <p class="text-[#fb5d5d] text-xs">E-mail inválido</p>
+              }
+            </div>
 
+            <!-- Senha -->
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[11px] font-semibold text-white/50 uppercase tracking-wider">Senha</label>
+              <div class="relative">
+                <input formControlName="password"
+                       [type]="showPassword() ? 'text' : 'password'"
+                       autocomplete="current-password"
+                       placeholder="••••••••"
+                       class="w-full bg-[#1e1e21] border border-white/10 rounded-xl px-4 py-3 pr-11 text-white text-sm placeholder-white/25 outline-none focus:border-[#fff27a]/50 transition-colors" />
+                <button type="button" (click)="showPassword.set(!showPassword())"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">
+                  <span class="material-icons text-[18px]">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+              @if (form.get('password')?.touched && form.get('password')?.hasError('required')) {
+                <p class="text-[#fb5d5d] text-xs">Senha obrigatória</p>
+              }
+            </div>
+
+            <!-- Erro global -->
             @if (errorMessage()) {
-              <div class="bg-red-900/30 border border-red-700 rounded-lg p-3 text-red-300 text-sm">
+              <div class="bg-[#fb5d5d]/10 border border-[#fb5d5d]/30 rounded-xl px-4 py-3 text-[#fb5d5d] text-sm">
                 {{ errorMessage() }}
               </div>
             }
 
-            <button mat-flat-button color="primary" type="submit"
-                    class="w-full h-12 text-base"
-                    [disabled]="form.invalid || loading()">
+            <!-- Submit -->
+            <button type="submit"
+                    [disabled]="form.invalid || loading()"
+                    class="w-full h-12 rounded-xl bg-[#fff27a] text-[#1e1e21] font-bold text-sm hover:opacity-90 active:opacity-80 transition-opacity disabled:opacity-40 flex items-center justify-center mt-1">
               @if (loading()) {
-                <mat-spinner diameter="24" />
+                <mat-spinner diameter="22" />
               } @else {
                 Entrar
               }
             </button>
           </form>
 
-          <p class="text-center text-slate-400 mt-6 text-sm">
+          <p class="text-center text-white/40 text-sm">
             Não tem conta?
-            <a routerLink="/auth/register" class="text-primary-500 hover:text-primary-400 font-medium">
+            <a routerLink="/auth/register" class="text-[#fff27a] hover:opacity-80 font-semibold transition-opacity">
               Cadastre-se
             </a>
           </p>

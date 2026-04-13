@@ -1,8 +1,6 @@
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatDialog } from '@angular/material/dialog';
@@ -21,27 +19,28 @@ import { TransactionFormComponent } from '../transaction-form/transaction-form.c
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    MatTableModule, MatButtonModule, MatIconModule,
-    MatSelectModule, MatFormFieldModule,
-    DatePipe, CurrencyPipe,
+    MatTableModule, MatSelectModule, MatFormFieldModule,
+    DatePipe,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-4">
+
       <!-- Header -->
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between shrink-0">
         <div>
-          <h1 class="text-2xl font-bold text-slate-800">Transações</h1>
-          <p class="text-slate-500 text-sm mt-1">Gerencie suas receitas e despesas</p>
+          <h1 class="text-2xl font-bold text-white">Transações</h1>
+          <p class="text-sm text-white/50 mt-0.5">Gerencie suas receitas e despesas</p>
         </div>
-        <button mat-flat-button color="primary" (click)="openCreateForm()">
-          <mat-icon>add</mat-icon>
+        <button (click)="openCreateForm()"
+                class="flex items-center gap-2 h-10 px-4 rounded-full bg-[#fff27a] text-[#1e1e21] text-sm font-bold hover:opacity-90 transition-opacity">
+          <span class="material-icons text-[16px]">add</span>
           Nova Transação
         </button>
       </div>
 
-      <!-- Filtros -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm flex gap-4 items-center flex-wrap">
-        <mat-form-field appearance="outline" class="w-36">
+      <!-- Filtros + Resumo -->
+      <div class="bg-[#2e3137] rounded-2xl px-5 py-3 flex gap-4 items-center flex-wrap">
+        <mat-form-field appearance="outline" class="w-36" subscriptSizing="dynamic">
           <mat-label>Mês</mat-label>
           <mat-select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event); loadData()">
             @for (m of months; track m.value) {
@@ -50,7 +49,7 @@ import { TransactionFormComponent } from '../transaction-form/transaction-form.c
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-28">
+        <mat-form-field appearance="outline" class="w-28" subscriptSizing="dynamic">
           <mat-label>Ano</mat-label>
           <mat-select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event); loadData()">
             @for (y of years; track y) {
@@ -60,23 +59,20 @@ import { TransactionFormComponent } from '../transaction-form/transaction-form.c
         </mat-form-field>
 
         @if (summary()) {
-          <div class="flex gap-4 ml-auto">
+          <div class="flex gap-6 ml-auto">
             <div class="text-center">
-              <p class="text-xs text-slate-500">Receitas</p>
-              <p class="text-sm font-bold text-emerald-600">
-                {{ summary()!.totalIncome | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
-              </p>
+              <p class="text-[11px] text-white/40 uppercase tracking-wider">Receitas</p>
+              <p class="text-sm font-bold text-[#00b934] mt-0.5">{{ fmt(summary()!.totalIncome) }}</p>
             </div>
             <div class="text-center">
-              <p class="text-xs text-slate-500">Despesas</p>
-              <p class="text-sm font-bold text-red-500">
-                {{ summary()!.totalExpense | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
-              </p>
+              <p class="text-[11px] text-white/40 uppercase tracking-wider">Despesas</p>
+              <p class="text-sm font-bold text-[#fb5d5d] mt-0.5">{{ fmt(summary()!.totalExpense) }}</p>
             </div>
             <div class="text-center">
-              <p class="text-xs text-slate-500">Saldo</p>
-              <p class="text-sm font-bold" [class]="summary()!.balance >= 0 ? 'text-primary-600' : 'text-red-500'">
-                {{ summary()!.balance | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+              <p class="text-[11px] text-white/40 uppercase tracking-wider">Saldo</p>
+              <p class="text-sm font-bold mt-0.5"
+                 [class]="summary()!.balance >= 0 ? 'text-[#fff27a]' : 'text-[#fb5d5d]'">
+                {{ fmt(summary()!.balance) }}
               </p>
             </div>
           </div>
@@ -84,25 +80,26 @@ import { TransactionFormComponent } from '../transaction-form/transaction-form.c
       </div>
 
       <!-- Tabela -->
-      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+      <div class="bg-[#2e3137] rounded-2xl overflow-hidden">
         @if (loading()) {
-          <div class="p-12 text-center text-slate-400">Carregando...</div>
+          <div class="p-12 text-center text-white/30">Carregando...</div>
         } @else if (transactions().length === 0) {
-          <div class="p-12 text-center text-slate-400">
-            <mat-icon class="text-5xl mb-2 opacity-30">receipt_long</mat-icon>
+          <div class="p-12 text-center text-white/30 flex flex-col items-center gap-3">
+            <span class="material-icons text-5xl opacity-20">receipt_long</span>
             <p>Nenhuma transação neste mês</p>
           </div>
         } @else {
           <table mat-table [dataSource]="transactions()" class="w-full">
+
             <ng-container matColumnDef="type">
-              <th mat-header-cell *matHeaderCellDef class="w-12"></th>
-              <td mat-cell *matCellDef="let t">
-                <div class="w-8 h-8 rounded-full flex items-center justify-center"
-                     [class]="t.type === 'INCOME' ? 'bg-emerald-100' : 'bg-red-100'">
-                  <mat-icon class="text-base"
-                            [class]="t.type === 'INCOME' ? 'text-emerald-600' : 'text-red-500'">
+              <th mat-header-cell *matHeaderCellDef class="w-14"></th>
+              <td mat-cell *matCellDef="let t" class="py-3">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center"
+                     [class]="t.type === 'INCOME' ? 'bg-[#00b934]/15' : 'bg-[#fb5d5d]/15'">
+                  <span class="material-icons text-[16px]"
+                        [class]="t.type === 'INCOME' ? 'text-[#00b934]' : 'text-[#fb5d5d]'">
                     {{ t.type === 'INCOME' ? 'arrow_downward' : 'arrow_upward' }}
-                  </mat-icon>
+                  </span>
                 </div>
               </td>
             </ng-container>
@@ -110,41 +107,42 @@ import { TransactionFormComponent } from '../transaction-form/transaction-form.c
             <ng-container matColumnDef="description">
               <th mat-header-cell *matHeaderCellDef>Descrição</th>
               <td mat-cell *matCellDef="let t">
-                <p class="font-medium text-slate-800">{{ t.description }}</p>
-                <p class="text-xs text-slate-400">{{ getCategoryName(t.categoryId) }}</p>
+                <p class="font-semibold text-white text-sm">{{ t.description }}</p>
+                <p class="text-xs text-white/40 mt-0.5">{{ getCategoryName(t.categoryId) }}</p>
               </td>
             </ng-container>
 
             <ng-container matColumnDef="date">
               <th mat-header-cell *matHeaderCellDef>Data</th>
-              <td mat-cell *matCellDef="let t" class="text-slate-500 text-sm">
+              <td mat-cell *matCellDef="let t" class="text-white/50 text-sm">
                 {{ t.date | date:'dd/MM/yyyy' }}
               </td>
             </ng-container>
 
             <ng-container matColumnDef="amount">
               <th mat-header-cell *matHeaderCellDef class="text-right">Valor</th>
-              <td mat-cell *matCellDef="let t" class="text-right font-semibold"
-                  [class]="t.type === 'INCOME' ? 'text-emerald-600' : 'text-red-500'">
-                {{ (t.type === 'INCOME' ? '+' : '-') }}{{ t.amount | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+              <td mat-cell *matCellDef="let t" class="text-right font-bold text-sm"
+                  [class]="t.type === 'INCOME' ? 'text-[#00b934]' : 'text-[#fb5d5d]'">
+                {{ t.type === 'INCOME' ? '+' : '-' }}{{ fmt(t.amount) }}
               </td>
             </ng-container>
 
             <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef class="w-24"></th>
+              <th mat-header-cell *matHeaderCellDef class="w-20"></th>
               <td mat-cell *matCellDef="let t">
-                <button mat-icon-button (click)="openEditForm(t)">
-                  <mat-icon class="text-slate-400">edit</mat-icon>
+                <button (click)="openEditForm(t)"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center text-white/30 hover:bg-white/5 hover:text-white/60 transition-all">
+                  <span class="material-icons text-[16px]">edit</span>
                 </button>
-                <button mat-icon-button (click)="deleteTransaction(t.id)">
-                  <mat-icon class="text-slate-400">delete</mat-icon>
+                <button (click)="deleteTransaction(t.id)"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center text-white/30 hover:bg-[#fb5d5d]/10 hover:text-[#fb5d5d] transition-all">
+                  <span class="material-icons text-[16px]">delete</span>
                 </button>
               </td>
             </ng-container>
 
-            <tr mat-header-row *matHeaderRowDef="displayedColumns" class="bg-slate-50"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-                class="hover:bg-slate-50 transition-colors border-b border-slate-100"></tr>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
           </table>
         }
       </div>
@@ -153,8 +151,9 @@ import { TransactionFormComponent } from '../transaction-form/transaction-form.c
 })
 export class TransactionsListComponent implements OnInit, OnDestroy {
   private transactionService = inject(TransactionService);
-  private categoryService = inject(CategoryService);
-  private dialog = inject(MatDialog);
+  private categoryService    = inject(CategoryService);
+  private dialog             = inject(MatDialog);
+
   transactions = signal<Transaction[]>([]);
   categories = signal<Category[]>([]);
   summary = signal<MonthlySummary | null>(null);
@@ -175,6 +174,10 @@ export class TransactionsListComponent implements OnInit, OnDestroy {
   ];
 
   years = [2024, 2025, 2026, 2027];
+
+  fmt(v: number) {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 }).format(v);
+  }
 
   private destroy$ = new Subject<void>();
   private filterChange$ = new Subject<{ month: number; year: number }>();

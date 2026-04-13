@@ -40,7 +40,9 @@ export const routes: Routes = [
           import('./features/settings/categories/settings-categories.component')
             .then(m => m.SettingsCategoriesComponent),
       },
+      { path: 'settings', redirectTo: 'settings/categories', pathMatch: 'full' },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: '**', redirectTo: 'dashboard' },
     ],
   },
   { path: '**', redirectTo: '/auth/login' },
