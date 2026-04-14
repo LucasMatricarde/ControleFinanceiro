@@ -1,8 +1,10 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TransactionService } from '../../../core/services/transaction.service';
+import { CardService } from '../../../core/services/card.service';
+import { CreditCard } from '../../../core/models/card.model';
 import { Category } from '../../../core/models/category.model';
 import { Transaction } from '../../../core/models/transaction.model';
 
@@ -100,6 +102,44 @@ interface DialogData {
             </select>
           </div>
 
+          <!-- Pagar com (somente para EXPENSE) -->
+          @if (form.get('type')?.value === 'EXPENSE') {
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[11px] font-semibold text-white/50 uppercase tracking-wider">Pagar com</label>
+              <div class="flex flex-wrap gap-2">
+                <button type="button"
+                        (click)="selectPayWith('conta')"
+                        [class]="payWith() === 'conta'
+                          ? 'px-3 py-1.5 rounded-xl bg-[#fff27a] text-[#1e1e21] text-xs font-bold'
+                          : 'px-3 py-1.5 rounded-xl bg-[#1e1e21] border border-white/10 text-white/60 text-xs hover:border-white/30 transition-colors'">
+                  Conta
+                </button>
+                @for (card of cards(); track card.id) {
+                  <button type="button"
+                          (click)="selectPayWith(card.id)"
+                          [class]="payWith() === card.id
+                            ? 'px-3 py-1.5 rounded-xl bg-[#8b85c1] text-white text-xs font-bold'
+                            : 'px-3 py-1.5 rounded-xl bg-[#1e1e21] border border-white/10 text-white/60 text-xs hover:border-white/30 transition-colors'">
+                    {{ card.name }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Parcelas (quando cartão selecionado) -->
+            @if (selectedCard()) {
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-semibold text-white/50 uppercase tracking-wider">Parcelas</label>
+                <select formControlName="installments"
+                        class="w-full bg-[#1e1e21] border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#fff27a]/50 transition-colors appearance-none cursor-pointer">
+                  @for (n of installmentOptions; track n) {
+                    <option [value]="n">{{ n }}x de {{ installmentValue(n) }}</option>
+                  }
+                </select>
+              </div>
+            }
+          }
+
           @if (errorMessage()) {
             <div class="bg-[#fb5d5d]/10 border border-[#fb5d5d]/30 rounded-xl px-4 py-3 text-[#fb5d5d] text-sm">
               {{ errorMessage() }}
@@ -126,14 +166,24 @@ interface DialogData {
 export class TransactionFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private transactionService = inject(TransactionService);
+  private cardService = inject(CardService);
   private dialogRef = inject(MatDialogRef<TransactionFormComponent>);
   private data: DialogData = inject(MAT_DIALOG_DATA);
 
   saving = signal(false);
   errorMessage = signal('');
+  cards = signal<CreditCard[]>([]);
+  payWith = signal<string>('conta');
 
   isEdit = !!this.data.transaction;
   categories = this.data.categories;
+
+  installmentOptions = Array.from({ length: 24 }, (_, i) => i + 1);
+
+  selectedCard = computed(() => {
+    const pw = this.payWith();
+    return pw === 'conta' ? null : this.cards().find(c => c.id === pw) ?? null;
+  });
 
   form = this.fb.group({
     type: ['EXPENSE', Validators.required],
@@ -141,6 +191,7 @@ export class TransactionFormComponent implements OnInit {
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     date: [this.todayString(), Validators.required],
     categoryId: ['' as string],
+    installments: [1],
   });
 
   filteredCategories = signal<Category[]>([]);
@@ -162,6 +213,19 @@ export class TransactionFormComponent implements OnInit {
     }
     this.updateFilteredCategories(true);
     this.form.get('type')?.valueChanges.subscribe(() => this.updateFilteredCategories(false));
+    this.cardService.getCards().subscribe(cards => this.cards.set(cards));
+  }
+
+  selectPayWith(value: string) {
+    this.payWith.set(value);
+    this.form.get('installments')?.setValue(1);
+  }
+
+  installmentValue(n: number): string {
+    const amount = this.form.get('amount')?.value ?? 0;
+    if (!amount || n === 0) return 'R$ 0,00';
+    const perInstallment = amount / n;
+    return perInstallment.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
   updateFilteredCategories(isInit = false) {
@@ -177,7 +241,27 @@ export class TransactionFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set('');
 
-    const { type, description, amount, date, categoryId } = this.form.value;
+    const { type, description, amount, date, categoryId, installments } = this.form.value;
+    const card = this.selectedCard();
+
+    // Compra no cartão (EXPENSE com cartão selecionado)
+    if (!this.isEdit && type === 'EXPENSE' && card) {
+      this.cardService.createPurchase(card.id, {
+        cardId: card.id,
+        categoryId: categoryId || null,
+        totalAmount: amount!,
+        description: description!,
+        purchaseDate: date!,
+        installmentsCount: installments ?? 1,
+      }).subscribe({
+        next: () => { this.saving.set(false); this.dialogRef.close(true); },
+        error: (err) => {
+          this.errorMessage.set(err.error?.message ?? 'Erro ao salvar');
+          this.saving.set(false);
+        },
+      });
+      return;
+    }
 
     const obs = this.isEdit
       ? this.transactionService.update(this.data.transaction!.id, {

@@ -35,6 +35,11 @@ export const routes: Routes = [
             .then(m => m.TransactionsListComponent),
       },
       {
+        path: 'cards',
+        loadComponent: () =>
+          import('./features/cards/cards.component').then(m => m.CardsComponent),
+      },
+      {
         path: 'settings/categories',
         loadComponent: () =>
           import('./features/settings/categories/settings-categories.component')

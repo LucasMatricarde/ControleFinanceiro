@@ -18,7 +18,7 @@ public class GlobalExceptionHandler {
         "EMAIL_TAKEN", "CATEGORY_NAME_TAKEN"
     );
     private static final java.util.Set<String> NOT_FOUND_CODES = java.util.Set.of(
-        "CATEGORY_NOT_FOUND", "TRANSACTION_NOT_FOUND"
+        "CATEGORY_NOT_FOUND", "TRANSACTION_NOT_FOUND", "CARD_NOT_FOUND", "PURCHASE_NOT_FOUND"
     );
 
     @ExceptionHandler(BusinessException.class)

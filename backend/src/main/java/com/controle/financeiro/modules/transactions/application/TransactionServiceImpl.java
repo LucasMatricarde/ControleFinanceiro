@@ -29,6 +29,17 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    public TransactionResponse createInternal(UUID userId, CreateTransactionRequest request,
+                                              UUID cardInstallmentId) {
+        Transaction transaction = new Transaction(
+            UUID.randomUUID(), userId, request.categoryId(), request.type(),
+            request.amount(), request.description(), request.date(), false,
+            cardInstallmentId, null, null
+        );
+        return TransactionResponse.from(transactionRepository.save(transaction));
+    }
+
+    @Override
     public TransactionResponse update(UUID userId, UUID transactionId, UpdateTransactionRequest request) {
         Transaction transaction = findOwned(userId, transactionId);
         transaction.update(request.categoryId(), request.amount(), request.description(), request.date());
