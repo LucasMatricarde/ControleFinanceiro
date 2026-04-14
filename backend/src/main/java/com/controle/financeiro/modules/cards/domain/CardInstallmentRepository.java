@@ -9,4 +9,5 @@ public interface CardInstallmentRepository {
     List<CardInstallment> findByCardAndMonth(UUID cardId, int year, int month);
     List<CardInstallment> findUnpaidByCardAndMonth(UUID cardId, int year, int month);
     List<CardInstallment> findByPurchaseId(UUID purchaseId);
+    List<CardInstallment> findByCardIdsAndMonth(List<UUID> cardIds, int year, int month);
 }

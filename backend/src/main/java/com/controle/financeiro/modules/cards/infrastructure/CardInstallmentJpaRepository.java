@@ -26,4 +26,12 @@ public interface CardInstallmentJpaRepository extends JpaRepository<CardInstallm
     );
 
     List<CardInstallmentJpaEntity> findByPurchaseId(UUID purchaseId);
+
+    @Query("SELECT e FROM CardInstallmentJpaEntity e WHERE e.cardId IN :cardIds " +
+           "AND e.competenceYear = :year AND e.competenceMonth = :month")
+    List<CardInstallmentJpaEntity> findByCardIdsAndMonth(
+        @Param("cardIds") List<UUID> cardIds,
+        @Param("year") int year,
+        @Param("month") int month
+    );
 }

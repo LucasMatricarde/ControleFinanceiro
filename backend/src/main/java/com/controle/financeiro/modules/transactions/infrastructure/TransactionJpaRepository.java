@@ -19,4 +19,6 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionJpaEn
     );
 
     List<TransactionJpaEntity> findByUserIdOrderByDateDesc(UUID userId, Pageable pageable);
+
+    List<TransactionJpaEntity> findByUserId(UUID userId);
 }

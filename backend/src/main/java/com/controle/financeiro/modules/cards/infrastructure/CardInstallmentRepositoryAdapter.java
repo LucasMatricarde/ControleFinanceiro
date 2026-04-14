@@ -50,4 +50,11 @@ public class CardInstallmentRepositoryAdapter implements CardInstallmentReposito
         return jpaRepository.findByPurchaseId(purchaseId).stream()
             .map(CardInstallmentJpaEntity::toDomain).toList();
     }
+
+    @Override
+    public List<CardInstallment> findByCardIdsAndMonth(List<UUID> cardIds, int year, int month) {
+        if (cardIds.isEmpty()) return List.of();
+        return jpaRepository.findByCardIdsAndMonth(cardIds, year, month).stream()
+            .map(CardInstallmentJpaEntity::toDomain).toList();
+    }
 }

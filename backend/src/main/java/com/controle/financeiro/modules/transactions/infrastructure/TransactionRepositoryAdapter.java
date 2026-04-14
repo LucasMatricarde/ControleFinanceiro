@@ -44,6 +44,12 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
     }
 
     @Override
+    public List<Transaction> findAllByUserId(UUID userId) {
+        return jpa.findByUserId(userId)
+            .stream().map(TransactionJpaEntity::toDomain).toList();
+    }
+
+    @Override
     public void deleteById(UUID id) {
         jpa.deleteById(id);
     }

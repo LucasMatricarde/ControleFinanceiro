@@ -40,6 +40,11 @@ export const routes: Routes = [
           import('./features/cards/cards.component').then(m => m.CardsComponent),
       },
       {
+        path: 'forecasts',
+        loadComponent: () =>
+          import('./features/forecasts/forecasts.component').then(m => m.ForecastsComponent),
+      },
+      {
         path: 'settings/categories',
         loadComponent: () =>
           import('./features/settings/categories/settings-categories.component')
