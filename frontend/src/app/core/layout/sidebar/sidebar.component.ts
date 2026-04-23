@@ -33,7 +33,7 @@ interface NavItem {
               {{ item.icon }}
             </span>
             @if (rla.isActive) {
-              <span class="absolute right-[-13px] top-1/2 -translate-y-1/2 w-[3px] h-8 bg-white rounded-full"></span>
+              <span class="absolute right-[-13px] top-1/2 -translate-y-1/2 w-[3px] h-[32px] bg-white rounded-full"></span>
             }
           </a>
         }
@@ -54,8 +54,8 @@ export class SidebarComponent {
 
   navItems: NavItem[] = [
     { label: 'Dashboard',      icon: 'dashboard',       route: '/dashboard' },
-    { label: 'Transações',     icon: 'receipt_long',    route: '/transactions' },
     { label: 'Cartões',        icon: 'credit_card',     route: '/cards' },
+    { label: 'Transações',     icon: 'receipt_long',    route: '/transactions' },
     { label: 'Financiamentos', icon: 'account_balance', route: '/financing' },
     { label: 'Previsões',      icon: 'trending_up',     route: '/forecasts' },
     { label: 'Dicas IA',       icon: 'auto_awesome',    route: '/ai-tips' },

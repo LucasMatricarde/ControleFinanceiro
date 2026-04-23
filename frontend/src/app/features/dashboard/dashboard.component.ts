@@ -1,448 +1,412 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { NgApexchartsModule } from 'ng-apexcharts';
-import {
-  ApexChart, ApexNonAxisChartSeries, ApexPlotOptions, ApexDataLabels,
-  ApexXAxis, ApexYAxis, ApexGrid, ApexFill, ApexTooltip,
-  ApexAxisChartSeries, ApexLegend, ApexStroke
-} from 'ng-apexcharts';
+import { CardService } from '../../core/services/card.service';
 import { TransactionService } from '../../core/services/transaction.service';
-import { CategoryService } from '../../core/services/category.service';
-import { Transaction, MonthlySummary } from '../../core/models/transaction.model';
-import { Category } from '../../core/models/category.model';
+import { CreditCard, FaturaHistoryItem, FaturaResponse } from '../../core/models/card.model';
+import { Transaction } from '../../core/models/transaction.model';
 
-interface GoalItem {
+const WEEK_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const CARD_TONES = ['bg-[#8b85c1]', 'bg-[#a4adff]', 'bg-[#d1b1c8]'];
+
+interface VisualCard {
+  id: string;
+  number: string;
+  bank: string;
+  exp: string;
+  network: string;
+  placeholder: boolean;
+  toneClass: string;
+}
+
+interface WeeklyExpensePoint {
+  label: string;
+  amount: number;
+  height: number;
+  active: boolean;
+}
+
+interface TransactionRow {
+  id: string;
   name: string;
-  deadline: string;
-  savedUp: number;
-  goal: number;
-  pct: number;
-  color: string;
+  transactionId: string;
+  card: string;
+  date: string;
+  amount: string;
+  positive: boolean;
+  icon: string;
+}
+
+interface InvoiceItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  amount: string;
+  accent: string;
+  icon: string;
 }
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe, NgApexchartsModule],
+  imports: [CommonModule, RouterLink],
   styles: [`:host { display: block; height: 100%; }`],
   template: `
-    <div class="flex flex-col gap-6 h-full">
-
-      <!-- ── Header ── -->
-      <div class="flex items-center justify-between shrink-0">
-        <div>
-          <h1 class="text-[26px] font-semibold text-white leading-tight">Dashboard</h1>
-          <p class="text-[16px] font-medium text-[#b1b1b1] mt-1">Manage your payments and transactions in one click</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <button class="flex items-center gap-2 h-12 px-4 rounded-full border border-white/11 text-white text-sm hover:bg-white/5 transition-colors">
-            <span class="material-icons text-[18px]">add</span>
-            Add widget
-          </button>
-          <button class="flex items-center gap-2 h-12 px-4 rounded-full bg-white text-[#1e1e21] text-sm font-medium hover:bg-white/90 transition-colors">
-            <span class="material-icons text-[18px]" style="color:#1e1e21">calendar_month</span>
-            {{ dateRangeLabel }}
-          </button>
-        </div>
-      </div>
-
-      <!-- ── Body: desktop rail ── -->
-      <div class="flex gap-6 flex-1 min-h-0 min-w-[1304px]">
-
-        <div class="grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-6 w-[931px] shrink-0 min-w-0 min-h-0">
-          <div class="grid grid-cols-[294px_minmax(0,1fr)] gap-6 min-h-0 items-stretch">
-            <div class="bg-[#2e3137] rounded-3xl overflow-hidden flex flex-col h-full min-h-0">
-              <div class="px-5 pt-6 pb-4">
-                <p class="text-sm font-medium text-white/80">Total balance</p>
-                <div class="flex items-center gap-3 mt-2">
-                  <span class="text-[28px] font-semibold text-white leading-none">{{ fmt(balance()) }}</span>
-                  <div class="flex items-center gap-1 px-2 py-1 rounded-full bg-[#00b934]/20">
-                    <span class="text-[#00b934] text-xs font-bold leading-none">3.2</span>
-                    <span class="material-icons text-[#00b934] text-[14px] leading-none">trending_up</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex gap-3 px-5 pb-4">
-                <button class="flex-1 h-12 rounded-full border border-white/11 text-white text-sm hover:bg-white/5 transition-colors">
-                  Deposit
-                </button>
-                <button class="flex-1 h-12 rounded-full bg-[#fff27a] text-[#1e1e21] text-sm font-medium hover:opacity-90 transition-opacity">
-                  Transfer
-                </button>
-              </div>
-
-              <div class="h-px bg-white/10 mx-5"></div>
-
-              <div class="flex px-5 py-4 gap-4">
-                <div class="flex-1">
-                  <p class="text-sm font-medium text-white/80">Main balance</p>
-                  <p class="text-2xl font-semibold text-white mt-2">{{ fmt(summary()?.totalIncome ?? 0) }}</p>
-                </div>
-                <div class="flex-1">
-                  <p class="text-sm font-medium text-white/80">Credit balance</p>
-                  <p class="text-2xl font-semibold text-white mt-2">{{ fmt(summary()?.totalExpense ?? 0) }}</p>
-                </div>
-              </div>
-
-              <div class="px-5 pb-6 flex flex-col gap-3 mt-auto">
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full rounded-full bg-[#fff27a] transition-all duration-700"
-                       [style.width]="spendingPct() + '%'"></div>
-                </div>
-                <div class="flex justify-between text-sm font-semibold text-white/90">
-                  <span>{{ fmt(summary()?.totalExpense ?? 0) }} credit spent</span>
-                  <span>{{ spendingPct() | number:'1.0-0' }}%</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-[#2e3137] rounded-3xl px-5 py-6 flex flex-col gap-4 h-full min-h-0">
-              <div class="flex items-center justify-between shrink-0">
-                <div class="flex items-center border border-white/11 rounded-full p-[2px]">
-                  <button (click)="chartMode.set('income')"
-                          class="h-8 px-4 rounded-full text-sm transition-all"
-                          [class]="chartMode() === 'income' ? 'bg-white text-[#1e1e21] font-medium' : 'text-white hover:text-white/80'">
-                    Income
-                  </button>
-                  <button (click)="chartMode.set('expense')"
-                          class="h-8 px-4 rounded-full text-sm transition-all"
-                          [class]="chartMode() === 'expense' ? 'bg-white text-[#1e1e21] font-medium' : 'text-white hover:text-white/80'">
-                    Outcome
-                  </button>
-                </div>
-                <button class="flex items-center gap-2 h-9 px-4 rounded-full border border-white/11 text-white text-sm">
-                  Year
-                  <span class="material-icons text-[14px]">expand_more</span>
-                </button>
-              </div>
-
-              <div class="flex-1 min-h-0">
-                <apx-chart
-                  [series]="barSeries()"
-                  [chart]="barChartCfg"
-                  [plotOptions]="barPlotCfg"
-                  [dataLabels]="barDataLabels"
-                  [xaxis]="barXAxis"
-                  [yaxis]="barYAxis"
-                  [grid]="barGrid"
-                  [colors]="barColors"
-                  [fill]="barFill"
-                  [stroke]="barStroke"
-                  [tooltip]="barTooltip"
-                  [legend]="barLegend">
-                </apx-chart>
-              </div>
-            </div>
+    <div class="h-full min-h-0 overflow-hidden">
+      <div class="grid grid-cols-[minmax(0,798px)_minmax(410px,482px)] grid-rows-[244px_minmax(0,1fr)] gap-6 h-full min-h-0 min-w-[1304px]">
+        <section class="min-h-0 overflow-hidden">
+          <div class="flex h-12 items-center justify-between">
+            <h1 class="text-[26px] font-semibold leading-none text-white">My cards</h1>
+            <a routerLink="/cards"
+               class="flex h-12 items-center gap-2 rounded-full border border-white/11 px-4 text-[14px] font-medium text-white transition-colors hover:bg-white/5">
+              <span class="material-icons text-[20px] leading-none">add</span>
+              Add Card
+            </a>
           </div>
 
-          <div class="grid grid-cols-[508px_minmax(0,1fr)] gap-6 min-h-0 items-stretch">
-            <div class="bg-[#2e3137] rounded-3xl px-5 py-6 min-w-0 flex flex-col gap-4 overflow-hidden h-full min-h-0">
-              <div class="flex items-center justify-between shrink-0">
-                <h3 class="text-[18px] font-semibold text-white">Financial goals</h3>
-                <button class="w-8 h-8 rounded-full border border-white/11 flex items-center justify-center hover:bg-white/5">
-                  <span class="material-icons text-white/60 text-[14px]">arrow_forward_ios</span>
-                </button>
-              </div>
+          <div class="mt-6 flex items-center gap-3 overflow-hidden">
+            @for (card of visualCards(); track card.id) {
+              <button type="button"
+                      [routerLink]="card.placeholder ? '/cards' : null"
+                      class="relative w-[258px] h-[171px] shrink-0 overflow-hidden rounded-[15.5px] text-left shadow-[8px_34px_55px_10px_rgba(17,54,129,0.06)] transition-transform hover:-translate-y-0.5"
+                      [class]="card.toneClass">
+                <div class="absolute bottom-0 left-0 right-0 h-[48px] bg-[rgba(74,74,74,0.25)] backdrop-blur-[2px] pointer-events-none"></div>
+                <span class="material-icons absolute left-[14px] top-[18px] rotate-90 text-[18px] text-white/80">wifi</span>
+                <div class="absolute left-[14px] right-[14px] top-[62px] text-white">
+                  <p class="truncate text-center text-[18px] font-extrabold leading-[21px] tracking-[1.6px]">{{ card.number }}</p>
+                  <p class="mt-[5px] truncate text-[10px] font-medium tracking-[0.4px]">{{ card.bank }}</p>
+                </div>
+                <div class="absolute bottom-[17px] left-[14px] flex items-center gap-[4px] text-[10px] tracking-[0.4px] text-white">
+                  <span class="opacity-80">Exp</span>
+                  <span class="font-extrabold">{{ card.exp }}</span>
+                </div>
+                @if (card.network === 'visa') {
+                  <span class="absolute bottom-[16px] right-[14px] text-[17px] font-extrabold italic tracking-[-0.5px] text-white">VISA</span>
+                } @else {
+                  <span class="absolute bottom-[13px] right-[14px] flex">
+                    <span class="h-6 w-6 rounded-full bg-white/80"></span>
+                    <span class="-ml-3 h-6 w-6 rounded-full bg-white/55"></span>
+                  </span>
+                }
+              </button>
+            }
+          </div>
+        </section>
 
-              <div class="flex flex-col flex-1 overflow-hidden justify-between">
-                @for (goal of goals; track goal.name; let last = $last) {
-                  <div class="flex items-center gap-3 py-3" [class]="!last ? 'border-b border-white/10' : ''">
-                    <div class="w-[60px] h-[60px] rounded-full flex items-center justify-center shrink-0"
-                         [style.background]="'conic-gradient(' + goal.color + ' 0 ' + goal.pct + '%, #3a3e45 ' + goal.pct + '% 100%)'">
-                      <div class="w-12 h-12 rounded-full bg-[#2e3137] flex items-center justify-center">
-                        <span class="text-white text-[11px] font-bold">{{ goal.pct }}%</span>
-                      </div>
-                    </div>
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-[24px] bg-[#2e3137] px-4 py-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[18px] font-semibold leading-none text-white">My expenses</h2>
+            <button class="flex h-9 items-center gap-2 rounded-full border border-white/11 px-4 text-[14px] text-white">
+              Week
+              <span class="material-icons rotate-[-90deg] text-[16px] text-white/65">chevron_left</span>
+            </button>
+          </div>
 
-                    <div class="flex flex-col gap-0.5 flex-1 min-w-0">
-                      <p class="text-[15px] font-semibold text-white truncate">{{ goal.name }}</p>
-                      <p class="text-[11px] font-medium text-[#b1b1b1]">{{ goal.deadline }}</p>
-                    </div>
-
-                    <div class="flex gap-6 shrink-0 ml-auto">
-                      <div class="flex flex-col gap-1 w-[82px]">
-                        <p class="text-[11px] font-medium text-[#b1b1b1]">Saved up</p>
-                        <p class="text-[18px] font-semibold text-white">{{ fmt(goal.savedUp) }}</p>
-                      </div>
-                      <div class="flex flex-col gap-1 w-[82px]">
-                        <p class="text-[11px] font-medium text-[#b1b1b1]">Goal</p>
-                        <p class="text-[18px] font-semibold text-white">{{ fmt(goal.goal) }}</p>
-                      </div>
-                    </div>
+          <div class="relative mt-6 flex min-h-0 flex-1">
+            <div class="absolute left-[142px] top-[-3px] z-10 rounded-full bg-[#fff27a] px-4 py-1 text-[12px] font-semibold text-[#1e1e21]">$8 000</div>
+            <div class="grid w-[47px] shrink-0 grid-rows-4 text-[14px] font-medium text-white/65">
+              <span>$8K</span>
+              <span>$4K</span>
+              <span>$1K</span>
+              <span>$0</span>
+            </div>
+            <div class="relative flex flex-1 flex-col pl-3">
+              <div class="absolute inset-x-3 top-[10px] h-px bg-white/5"></div>
+              <div class="absolute inset-x-3 top-[43px] h-px bg-white/5"></div>
+              <div class="absolute inset-x-3 top-[76px] h-px bg-white/5"></div>
+              <div class="absolute inset-x-3 top-[108px] h-px bg-white/5"></div>
+              <div class="flex min-h-0 flex-1 items-end justify-between px-2 pb-[19px]">
+                @for (point of weeklyExpenses(); track point.label) {
+                  <div class="flex h-[110px] w-[32px] items-end justify-center">
+                    <div class="w-[32px] rounded-full"
+                         [class]="point.active ? 'bg-[#fff27a]' : 'bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.13)_0_4px,rgba(255,255,255,0.04)_4px_8px)]'"
+                         [style.height.px]="point.height"></div>
                   </div>
                 }
               </div>
-            </div>
-
-            <div class="bg-[#2e3137] rounded-3xl px-5 py-6 flex flex-col justify-between h-full min-h-0">
-              <div class="flex items-center justify-between shrink-0">
-                <h3 class="text-[18px] font-semibold text-white">Your spendings</h3>
-                <button class="flex items-center gap-2 h-9 px-4 rounded-full border border-white/11 text-white text-sm">
-                  Month
-                  <span class="material-icons text-[14px]">expand_more</span>
-                </button>
-              </div>
-
-              <div class="flex items-center justify-center flex-1">
-                <apx-chart
-                  [series]="donutSeries"
-                  [chart]="donutChart"
-                  [colors]="donutColors"
-                  [plotOptions]="donutPlot"
-                  [dataLabels]="donutDataLabels"
-                  [legend]="donutLegend">
-                </apx-chart>
-              </div>
-
-              <div class="flex items-center justify-center gap-4 shrink-0">
-                <div class="flex items-center gap-2">
-                  <div class="w-2.5 h-2.5 rounded-full bg-[#fff27a]"></div>
-                  <span class="text-[12px] font-medium text-white">Online payments</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <div class="w-2.5 h-2.5 rounded-full bg-[#494c51]"></div>
-                  <span class="text-[12px] font-medium text-white">Card payments</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <div class="w-2.5 h-2.5 rounded-full bg-[#b1b1b1]"></div>
-                  <span class="text-[12px] font-medium text-white">Transfer</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="w-[349px] shrink-0 grid grid-rows-[minmax(0,1fr)_168px] gap-6 min-h-0">
-          <div class="bg-[#2e3137] rounded-3xl px-5 pt-6 pb-5 flex flex-col min-h-0 overflow-hidden">
-            <div class="flex flex-col gap-4 shrink-0" style="height:248px">
-              <div class="flex items-center justify-between shrink-0">
-                <h3 class="text-[22px] font-semibold text-white">Your cards</h3>
-                <button class="w-8 h-8 rounded-full bg-[#fff27a] flex items-center justify-center hover:opacity-90">
-                  <span class="material-icons text-[#1e1e21] text-[16px]">add</span>
-                </button>
-              </div>
-
-              <div class="relative flex-1 flex items-center justify-center">
-                <div class="absolute left-[-60px] w-[232px] h-[155px] bg-[#2e323a] rounded-[14px] opacity-60 shadow-lg"></div>
-
-                <div class="relative w-[280px] h-[185px] rounded-[16px] overflow-hidden bg-[#8b85c1] z-10 shadow-xl">
-                  <div class="absolute bottom-0 left-0 right-0 h-12 bg-black/25"></div>
-                  <span class="material-icons absolute top-4 left-4 text-white/80 rotate-90" style="font-size:22px;">wifi</span>
-
-                  <div class="absolute top-[64px] left-4 right-4">
-                    <p class="text-white text-[16px] font-extrabold tracking-[2px]">1253  5432  3521  3090</p>
-                    <p class="text-white text-[11px] font-medium tracking-wider mt-1 opacity-80">National WBank</p>
-                  </div>
-
-                  <div class="absolute bottom-3.5 left-4 flex items-center gap-1">
-                    <span class="text-white text-[11px] opacity-80">Exp</span>
-                    <span class="text-white text-[11px] font-extrabold">09/24</span>
-                  </div>
-
-                  <div class="absolute bottom-3 right-4 flex">
-                    <div class="w-7 h-7 rounded-full bg-[#eb001b] opacity-90"></div>
-                    <div class="w-7 h-7 rounded-full bg-[#f79e1b] opacity-90 -ml-3.5"></div>
-                  </div>
-                </div>
-
-                <div class="absolute right-[-60px] w-[232px] h-[155px] bg-[#2e323a] rounded-[14px] opacity-60 shadow-lg"></div>
-              </div>
-            </div>
-
-            <div class="h-px bg-white/10 my-5 shrink-0"></div>
-
-            <div class="flex flex-col gap-3 flex-1 min-h-0">
-              <div class="flex items-center justify-between shrink-0">
-                <h3 class="text-[18px] font-semibold text-white">Recent transaction</h3>
-                <a routerLink="/transactions"
-                   class="w-8 h-8 rounded-full border border-white/11 flex items-center justify-center hover:bg-white/5 transition-colors">
-                  <span class="material-icons text-white/60 text-[14px]">arrow_forward_ios</span>
-                </a>
-              </div>
-
-              <div class="flex flex-col flex-1 min-h-0 overflow-y-auto">
-                @if (recentTx().length === 0) {
-                  <p class="text-white/30 text-sm text-center pt-6">Nenhuma transação ainda</p>
-                }
-                @for (t of recentTx(); track t.id; let last = $last) {
-                  <div class="flex items-center justify-between py-3.5" [class]="!last ? 'border-b border-white/10' : ''">
-                    <div class="flex items-center gap-3">
-                      <div class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                        <span class="material-icons text-white text-[16px]">{{ getCategoryIcon(t.categoryId) }}</span>
-                      </div>
-                      <div>
-                        <p class="text-[15px] font-semibold text-white leading-tight">{{ t.description }}</p>
-                        <p class="text-[11px] font-medium text-[#b1b1b1] mt-0.5">{{ t.date | date:'dd MMM' }}</p>
-                      </div>
-                    </div>
-                    <span class="text-[15px] font-semibold"
-                          [class]="t.type === 'INCOME' ? 'text-[#00b934]' : 'text-white'">
-                      {{ t.type === 'INCOME' ? '+' : '-' }}{{ fmt(t.amount) }}
-                    </span>
-                  </div>
+              <div class="grid grid-cols-7 text-center text-[14px] font-medium text-white/65">
+                @for (point of weeklyExpenses(); track point.label) {
+                  <span>{{ point.label }}</span>
                 }
               </div>
             </div>
           </div>
+        </section>
 
-          <div class="relative bg-[#2e3137] rounded-3xl px-5 py-6 w-full overflow-hidden"
-               style="background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,0.04) 8px 10px);">
-            <h3 class="text-[18px] font-semibold text-white relative z-10">Daily transactions limit</h3>
-
-            <div class="flex flex-col gap-3 relative z-10 mt-10">
-              <div class="h-2 rounded-full bg-white/15 overflow-hidden">
-                <div class="h-full rounded-full bg-[#fff27a] transition-all duration-700"
-                     [style.width]="dailyPct() + '%'"></div>
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-[24px] bg-[#2e3137] px-4 py-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[18px] font-semibold leading-none text-white">Transactions</h2>
+            <div class="flex items-center gap-3">
+              <div class="flex rounded-full bg-[#1e1e21] p-0.5">
+                <button class="h-8 rounded-full bg-white px-6 text-[14px] font-medium text-[#1e1e21]">All</button>
+                <button class="h-8 rounded-full px-5 text-[14px] font-medium text-white/65">Income</button>
+                <button class="h-8 rounded-full px-5 text-[14px] font-medium text-white/65">Outcome</button>
               </div>
-              <div class="flex justify-between text-sm font-semibold text-white/80">
-                <span>\${{ (dailySpent / 1000).toFixed(0) }},000 spent of \${{ (dailyLimit / 1000).toFixed(0) }},000</span>
-                <span>{{ dailyPct() }}%</span>
-              </div>
+              <button class="flex h-9 items-center gap-2 rounded-full border border-white/11 px-4 text-[14px] text-white">
+                Month
+                <span class="material-icons rotate-[-90deg] text-[16px] text-white/65">chevron_left</span>
+              </button>
             </div>
           </div>
-        </div>
+
+          <div class="mt-6 grid grid-cols-[160px_108px_72px_144px_80px] justify-between border-b border-white/11 pb-4 text-[16px] font-medium text-white/60">
+            <span>Name</span>
+            <span>Transaction ID</span>
+            <span>Card</span>
+            <span>Date</span>
+            <span>Amount</span>
+          </div>
+
+          <div class="min-h-0 overflow-hidden">
+            @for (row of transactionRows(); track row.id; let last = $last) {
+              <div class="grid grid-cols-[160px_108px_72px_144px_80px] items-center justify-between py-4"
+                   [class]="!last ? 'border-b border-white/10' : ''">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15">
+                    <span class="material-icons text-[20px] text-white/70">{{ row.icon }}</span>
+                  </span>
+                  <span class="truncate text-[16px] font-semibold text-white">{{ row.name }}</span>
+                </div>
+                <span class="text-[16px] font-medium text-white">{{ row.transactionId }}</span>
+                <span class="text-[16px] font-medium text-white">{{ row.card }}</span>
+                <span class="text-[16px] font-medium text-white">{{ row.date }}</span>
+                <span class="text-[16px] font-medium" [class]="row.positive ? 'text-[#00b934] font-semibold' : 'text-white'">{{ row.amount }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-[24px] bg-[#2e3137] px-4 py-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[18px] font-semibold leading-none text-white">Invoices</h2>
+            <a routerLink="/cards" class="flex h-8 w-8 items-center justify-center rounded-full border border-white/11">
+              <span class="material-icons text-[16px] text-white/70">arrow_forward</span>
+            </a>
+          </div>
+
+          <div class="mt-6 min-h-0 overflow-hidden">
+            @for (invoice of invoiceItems(); track invoice.id; let last = $last) {
+              <div class="flex items-center justify-between gap-3 py-4"
+                   [class]="!last ? 'border-b border-white/11' : ''">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" [style.background]="invoice.accent">
+                    <span class="material-icons text-[20px] text-white">{{ invoice.icon }}</span>
+                  </span>
+                  <span class="min-w-0">
+                    <p class="truncate text-[16px] font-semibold leading-[22px] text-white">{{ invoice.title }}</p>
+                    <p class="truncate text-[12px] font-medium leading-[16px] text-[#b1b1b1]">{{ invoice.subtitle }}</p>
+                  </span>
+                </div>
+                <span class="shrink-0 text-[16px] font-semibold text-white">{{ invoice.amount }}</span>
+              </div>
+            }
+          </div>
+        </section>
       </div>
     </div>
   `,
 })
 export class DashboardComponent implements OnInit {
+  private cardService = inject(CardService);
   private transactionService = inject(TransactionService);
-  private categoryService    = inject(CategoryService);
 
-  // ── State ────────────────────────────────────────────────────────────────────
-  summary    = signal<MonthlySummary | null>(null);
-  recentTx   = signal<Transaction[]>([]);
-  categories = signal<Category[]>([]);
-  chartMode  = signal<'income' | 'expense'>('income');
+  cards = signal<CreditCard[]>([]);
+  selectedCard = signal<CreditCard | null>(null);
+  fatura = signal<FaturaResponse | null>(null);
+  history = signal<FaturaHistoryItem[]>([]);
+  transactions = signal<Transaction[]>([]);
 
-  // Mock: Monthly bar data (sem API de histórico anual ainda)
-  monthlyData = signal<{ income: number[]; expense: number[] }>({
-    income:  [73, 59, 80, 81, 56, 80, 87, 92, 64, 72, 82, 60],
-    expense: [40, 35, 55, 45, 38, 60, 50, 70, 42, 55, 48, 35],
-  });
-
-  // Mock: Financial goals (sem backend)
-  goals: GoalItem[] = [
-    { name: 'Buy Iphone 15',   deadline: 'Deadline: May 8, 2024',     savedUp: 360,    goal: 1200,   pct: 30, color: '#fff27a' },
-    { name: 'Trip to Spain',   deadline: 'Deadline: August 16, 2024', savedUp: 3260,   goal: 3600,   pct: 90, color: '#8b85c1' },
-    { name: 'For a new house', deadline: 'Deadline: May 12, 2025',    savedUp: 120300, goal: 180000, pct: 77, color: '#fb5d5d' },
+  readonly placeholderTransactions: TransactionRow[] = [
+    { id: 'placeholder-transaction-1', name: 'Coffee shop', transactionId: '#12548796', card: '**** 9800', date: '12 May, 5:40pm', amount: '-$25,90', positive: false, icon: 'local_cafe' },
+    { id: 'placeholder-transaction-2', name: 'Refund for the order', transactionId: '#56478767', card: '**** 9800', date: '12 May, 8:00pm', amount: '$340,80', positive: true, icon: 'shopping_bag' },
+    { id: 'placeholder-transaction-3', name: 'TCS Services', transactionId: '#09873425', card: '**** 3090', date: '11 May, 3:23am', amount: '-$200,00', positive: false, icon: 'download' },
+    { id: 'placeholder-transaction-4', name: 'Grocery store', transactionId: '#09740001', card: '**** 0032', date: '10 May, 12:40pm', amount: '-$743,00', positive: false, icon: 'shopping_cart' },
+    { id: 'placeholder-transaction-5', name: 'Nike store', transactionId: '#00043651', card: '**** 0032', date: '8 May, 5:40pm', amount: '-$1743,00', positive: false, icon: 'checkroom' },
   ];
 
-  // Mock: Daily limit
-  dailySpent = 10000;
-  dailyLimit = 12000;
-  dailyPct   = computed(() => Math.round((this.dailySpent / this.dailyLimit) * 100));
+  readonly placeholderInvoices: InvoiceItem[] = [
+    { id: 'placeholder-invoice-1', title: 'Apple store', subtitle: '12m ago', amount: '$320,00', accent: 'rgba(255,255,255,0.15)', icon: 'apple' },
+    { id: 'placeholder-invoice-2', title: 'John Smith', subtitle: '6h ago', amount: '$2800,00', accent: '#d15a86', icon: 'person' },
+    { id: 'placeholder-invoice-3', title: 'Playstation', subtitle: '16h ago', amount: '$80,20', accent: 'rgba(255,255,255,0.15)', icon: 'sports_esports' },
+    { id: 'placeholder-invoice-4', title: 'Megogo', subtitle: '1 day ago', amount: '$12,99', accent: '#4c7775', icon: 'movie' },
+    { id: 'placeholder-invoice-5', title: 'Sarah S.', subtitle: '11 May, 1:55pm', amount: '$890,90', accent: '#f05a28', icon: 'person' },
+    { id: 'placeholder-invoice-6', title: 'Netflix', subtitle: '11 May, 1:55pm', amount: '$120,00', accent: 'rgba(255,255,255,0.15)', icon: 'theaters' },
+  ];
 
-  readonly currentYear   = new Date().getFullYear();
-  readonly dateRangeLabel = 'May 01 - May 15';
-
-  // ── Computed ─────────────────────────────────────────────────────────────────
-  balance = computed(() =>
-    (this.summary()?.totalIncome ?? 0) - (this.summary()?.totalExpense ?? 0)
-  );
-
-  spendingPct = computed(() => {
-    const s = this.summary();
-    if (!s || s.totalIncome === 0) return 0;
-    return Math.min(100, Math.round((s.totalExpense / s.totalIncome) * 100));
+  readonly visualCards = computed<VisualCard[]>(() => {
+    const realCards = this.cards().slice(0, 3).map((card, index) => this.toVisualCard(card, index));
+    const placeholders = [this.placeholderCard(0), this.placeholderCard(1), this.placeholderCard(2)].slice(realCards.length);
+    return [...realCards, ...placeholders].slice(0, 3);
   });
 
-  // ── Helpers ──────────────────────────────────────────────────────────────────
-  fmt(v: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(v);
-  }
+  readonly weeklyExpenses = computed<WeeklyExpensePoint[]>(() => {
+    const totals = [2200, 8000, 6800, 8000, 7000, 6400, 2600];
 
-  getCategoryIcon(categoryId: string | null): string {
-    if (!categoryId) return 'payments';
-    return this.categories().find(c => c.id === categoryId)?.icon ?? 'payments';
-  }
+    for (const transaction of this.transactions()) {
+      if (transaction.type !== 'EXPENSE') continue;
+      const day = new Date(`${transaction.date}T00:00:00`).getDay();
+      const mondayIndex = day === 0 ? 6 : day - 1;
+      totals[mondayIndex] += transaction.amount;
+    }
 
-  // ── ApexCharts — Bar ─────────────────────────────────────────────────────────
-  readonly activeMonthIndex = 5; // Jun
-
-  barSeries = computed<ApexAxisChartSeries>(() => {
-    const data = this.chartMode() === 'income'
-      ? this.monthlyData().income
-      : this.monthlyData().expense;
-
-    const inactive = data.map((v, i) => i === this.activeMonthIndex ? null : v);
-    const active = data.map((v, i) => i === this.activeMonthIndex ? v : null);
-
-    return [
-      { name: 'Inactive', data: inactive as (number | null)[] as number[] },
-      { name: 'Active',   data: active   as (number | null)[] as number[] },
-    ];
+    const max = Math.max(...totals, 1);
+    return WEEK_LABELS.map((label, index) => ({
+      label,
+      amount: totals[index],
+      height: Math.max(Math.round((totals[index] / max) * 98), 37),
+      active: index === 3,
+    }));
   });
 
-  readonly barColors = ['#3a3e45', '#fff27a'];
+  readonly transactionRows = computed<TransactionRow[]>(() => {
+    const realRows = this.transactions()
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 5)
+      .map(transaction => this.toTransactionRow(transaction));
 
-  readonly barChartCfg: ApexChart = {
-    type: 'bar', height: 260, stacked: true, toolbar: { show: false },
-    background: 'transparent', animations: { enabled: false },
-    fontFamily: 'Manrope, sans-serif',
-    parentHeightOffset: 0,
-  };
-  readonly barPlotCfg: ApexPlotOptions = {
-    bar: { borderRadius: 6, columnWidth: '55%', distributed: false, borderRadiusApplication: 'end' } as any,
-  };
-  readonly barDataLabels: ApexDataLabels = { enabled: false };
-  readonly barFill: ApexFill = {
-    type: ['pattern', 'solid'],
-    pattern: { style: 'slantedLines', strokeWidth: 2, width: 6, height: 6 },
-  };
-  readonly barStroke: ApexStroke = { show: false, width: 0, colors: ['transparent'] };
-  readonly barXAxis: ApexXAxis = {
-    categories: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-    labels: { style: { colors: 'rgba(255,255,255,0.5)', fontFamily: 'Manrope', fontSize: '13px' } },
-    axisBorder: { show: false }, axisTicks: { show: false },
-  };
-  readonly barYAxis: ApexYAxis = {
-    show: true, min: 0, max: 100, tickAmount: 5,
-    labels: {
-      show: true,
-      style: { colors: 'rgba(255,255,255,0.5)', fontFamily: 'Manrope', fontSize: '13px' },
-      formatter: (v: number) => '$' + v + 'K',
-    },
-  };
-  readonly barGrid: ApexGrid = {
-    show: true,
-    borderColor: 'rgba(255,255,255,0.06)', strokeDashArray: 0,
-    xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } },
-    padding: { left: 0, right: 0, top: 0, bottom: 0 },
-  };
-  readonly barTooltip: ApexTooltip = {
-    enabled: true,
-    custom: ({ seriesIndex, dataPointIndex, series }: any) => {
-      if (seriesIndex !== 1) return '';
-      const val = series[1][dataPointIndex];
-      if (val == null) return '';
-      const formatted = (val * 1000).toLocaleString('en-US');
-      return `<div style="background:#fff27a;color:#1e1e21;padding:6px 12px;border-radius:999px;font-weight:700;font-size:12px;font-family:Manrope,sans-serif;white-space:nowrap;">$${formatted}</div>`;
-    },
-  };
-  readonly barLegend: ApexLegend = { show: false };
+    return [...realRows, ...this.placeholderTransactions].slice(0, 5);
+  });
 
-  // ── ApexCharts — Donut ───────────────────────────────────────────────────────
-  readonly donutSeries: ApexNonAxisChartSeries = [35, 45, 20];
-  readonly donutColors = ['#fff27a', '#494c51', '#b1b1b1'];
-  readonly donutChart: ApexChart = {
-    type: 'donut', height: 200, background: 'transparent',
-    toolbar: { show: false }, fontFamily: 'Manrope, sans-serif',
-  };
-  readonly donutPlot: ApexPlotOptions = {
-    pie: { donut: { size: '70%', background: 'transparent' } },
-  };
-  readonly donutDataLabels: ApexDataLabels = { enabled: false };
-  readonly donutLegend: ApexLegend = { show: false };
+  readonly invoiceItems = computed<InvoiceItem[]>(() => {
+    const selected = this.selectedCard();
+    const fatura = this.fatura();
+    const items: InvoiceItem[] = [];
 
-  // ── Lifecycle ────────────────────────────────────────────────────────────────
+    if (selected && fatura) {
+      items.push({
+        id: `${selected.id}-${fatura.year}-${fatura.month}`,
+        title: `${this.truncate(selected.name, 16)} invoice`,
+        subtitle: `Due ${this.formatDueDate(fatura.dueDate)}`,
+        amount: this.formatMoney(fatura.totalAmount),
+        accent: '#8b85c1',
+        icon: 'credit_card',
+      });
+    }
+
+    for (const item of this.history().slice(-6).reverse()) {
+      const id = `${selected?.id ?? 'card'}-${item.year}-${item.month}`;
+      if (items.some(invoice => invoice.id === id)) continue;
+      items.push({
+        id,
+        title: `${this.monthName(item.month)} statement`,
+        subtitle: item.paid ? 'Closed statement' : 'Open statement',
+        amount: this.formatMoney(item.totalAmount),
+        accent: item.paid ? '#00b934' : '#fb5d5d',
+        icon: 'receipt_long',
+      });
+    }
+
+    return [...items, ...this.placeholderInvoices].slice(0, 6);
+  });
+
   ngOnInit() {
-    const m = new Date().getMonth() + 1;
-    const y = this.currentYear;
-    this.categoryService.getAll().subscribe({ next: c => this.categories.set(c) });
-    this.transactionService.getMonthlySummary(m, y).subscribe({ next: s => this.summary.set(s) });
-    this.transactionService.getRecent(4).subscribe({ next: t => this.recentTx.set(t) });
+    this.loadCards();
+    this.loadTransactions();
+  }
+
+  private loadCards() {
+    this.cardService.getCards().subscribe({
+      next: cards => {
+        this.cards.set(cards);
+        if (cards.length > 0) this.selectCard(cards[0]);
+      },
+      error: () => this.cards.set([]),
+    });
+  }
+
+  private selectCard(card: CreditCard) {
+    this.selectedCard.set(card);
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+
+    this.cardService.getFatura(card.id, year, month).subscribe({
+      next: fatura => this.fatura.set(fatura),
+      error: () => this.fatura.set(null),
+    });
+    this.cardService.getFaturaHistory(card.id).subscribe({
+      next: history => this.history.set(history),
+      error: () => this.history.set([]),
+    });
+  }
+
+  private loadTransactions() {
+    const now = new Date();
+    this.transactionService.getByMonthYear(now.getMonth() + 1, now.getFullYear()).subscribe({
+      next: transactions => this.transactions.set(transactions),
+      error: () => this.transactions.set([]),
+    });
+  }
+
+  private toVisualCard(card: CreditCard, index: number): VisualCard {
+    const suffix = String(Math.abs(this.hash(card.id))).padStart(4, '0').slice(0, 4);
+    return {
+      id: card.id,
+      number: `1253 5432 3521 ${suffix}`,
+      bank: this.truncate(card.name, 18),
+      exp: `${String(card.dueDay).padStart(2, '0')}/29`,
+      network: index === 2 ? 'visa' : 'mastercard',
+      placeholder: false,
+      toneClass: CARD_TONES[index % CARD_TONES.length],
+    };
+  }
+
+  private placeholderCard(index: number): VisualCard {
+    return [
+      { id: 'placeholder-card-1', number: '1253  5432  3521  3090', bank: 'National WBank', exp: '09/24', network: 'mastercard', placeholder: true, toneClass: CARD_TONES[0] },
+      { id: 'placeholder-card-2', number: '5647  4736  4758  9800', bank: 'National WBank', exp: '04/26', network: 'mastercard', placeholder: true, toneClass: CARD_TONES[1] },
+      { id: 'placeholder-card-3', number: '4531  0000  8374  0032', bank: 'National WBank', exp: '09/24', network: 'visa', placeholder: true, toneClass: CARD_TONES[2] },
+    ][index];
+  }
+
+  private toTransactionRow(transaction: Transaction): TransactionRow {
+    const positive = transaction.type === 'INCOME';
+    return {
+      id: transaction.id,
+      name: this.truncate(transaction.description, 22),
+      transactionId: `#${transaction.id.slice(0, 8)}`,
+      card: this.selectedCard() ? `**** ${this.lastFour(this.selectedCard()!.id)}` : '**** 0000',
+      date: this.formatTransactionDate(transaction.date),
+      amount: `${positive ? '' : '-'}${this.formatMoney(transaction.amount)}`,
+      positive,
+      icon: positive ? 'shopping_bag' : 'local_cafe',
+    };
+  }
+
+  private formatMoney(value: number): string {
+    const normalized = Math.abs(value).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).replace('.', ',');
+    return `$${normalized}`;
+  }
+
+  private formatTransactionDate(dateStr: string): string {
+    const date = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) + ', 5:40pm';
+  }
+
+  private formatDueDate(dateStr: string): string {
+    const date = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+  }
+
+  private monthName(month: number): string {
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1] ?? 'Month';
+  }
+
+  private truncate(value: string, max: number): string {
+    return value.length > max ? `${value.slice(0, max - 1)}...` : value;
+  }
+
+  private lastFour(value: string): string {
+    return String(Math.abs(this.hash(value))).padStart(4, '0').slice(0, 4);
+  }
+
+  private hash(value: string): number {
+    return value.split('').reduce((total, char) => ((total << 5) - total + char.charCodeAt(0)) | 0, 0);
   }
 }
