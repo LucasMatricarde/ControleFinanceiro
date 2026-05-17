@@ -12,8 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
     :host { display: block; height: 100vh; }
   `],
   template: `
-    <div class="h-full bg-[#e8e8e8] overflow-hidden flex items-center justify-center">
-    <div class="mx-auto flex h-full max-h-[960px] w-full max-w-[1440px] flex-col bg-[#1e1e21] rounded-[30px] overflow-hidden gap-6 p-4 shadow-[0_28px_80px_rgba(0,0,0,0.38)]">
+    <div class="h-full bg-[#1e1e21] overflow-hidden flex flex-col gap-6 p-4">
 
       <header class="bg-[#2e3137] rounded-full flex items-center justify-between p-4 shrink-0">
         <div class="flex items-center gap-2">
@@ -56,7 +55,6 @@ import { MatIconModule } from '@angular/material/icon';
           <router-outlet />
         </main>
       </div>
-    </div>
     </div>
   `,
 })
